@@ -486,8 +486,7 @@ function renderTabla() {
 /* El QR lleva la URL absoluta de la ficha individual de la muestra.
  * Funciona igual en localhost y en GitHub Pages porque se arma desde document.baseURI. */
 function urlMuestra(codigo) {
-  const manual = ($('qr-base') && $('qr-base').value.trim()) || '';
-  const base = (manual || new URL('.', document.baseURI).href).replace(/\/$/, '');
+  const base = 'https://sebabergesio.github.io/monitoreo-calidad-aguas/';
   return `${base}/muestras/${codigo}.html`;
 }
 
