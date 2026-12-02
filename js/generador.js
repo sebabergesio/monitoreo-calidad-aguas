@@ -1,0 +1,260 @@
+/* Generador de fichas HTML y QR a partir de los dos Excel del proyecto. */
+
+const CATALOGO = {
+  Zn: [5, 'Ley 11.220'], Fe: [0.2, 'Ley 11.220'], Mn: [0.1, 'Ley 11.220'],
+  Cu: [1, 'Ley 11.220'], Al: [0.2, 'Ley 11.220 / OMS'], Mg: [50, 'Ley 11.220'],
+  Ca: [250, 'Ley 11.220'], Na: [200, 'Planilla (confirmado por dirección)'],
+  Cr: [0.05, 'Ley 11.220 / OMS'], Cd: [0.005, 'Planilla (confirmado por dirección)'],
+  Pb: [0.05, 'Ley 11.220 (OMS: 0.01)'], Ni: [null, 'Sin límite cargado'],
+  Si: [null, 'Sin límite cargado'], K: [null, 'Sin límite cargado'],
+  P: [null, 'Sin límite cargado'], Co: [null, 'Sin límite cargado']
+};
+const ORDEN = ['Zn', 'Fe', 'Mn', 'Cu', 'Al', 'Mg', 'Ca', 'Na', 'Cr', 'Cd', 'Pb'];
+const SIMBOLOS = Object.keys(CATALOGO);
+
+const gen = { kobo: [], lab: {}, muestras: [], zipHTML: null, zipQR: null };
+
+const $g = (id) => document.getElementById(id);
+const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const esc = (s) => String(s == null ? '—' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+document.addEventListener('DOMContentLoaded', iniciarGenerador);
+
+async function iniciarGenerador() {
+  $g('g-base').value = new URL('.', document.baseURI).href;
+  try {
+    const [koboBuf, labBuf] = await Promise.all([
+      fetch('data/muestras_kobo.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null)),
+      fetch('data/muestras_laboratorio.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null))
+    ]);
+    if (!koboBuf || !labBuf) {
+      estadoGenerador('Los Excel de ejemplo no están publicados. Cargá los dos archivos con los selectores.');
+      return;
+    }
+    gen.kobo = hojasXLSX(koboBuf);
+    gen.lab = parseLaboratorio(filasCrudas(labBuf));
+    estadoGenerador(`Excel incluidos cargados: ${gen.kobo.length} de campo, ${Object.keys(gen.lab).length} de laboratorio.`);
+  } catch (err) {
+    estadoGenerador('No se pudieron cargar los Excel incluidos.', true);
+    console.error(err);
+  }
+
+  $g('g-file-kobo').addEventListener('change', async (e) => {
+    if (!e.target.files[0]) return;
+    gen.kobo = e.target.files[0].name.toLowerCase().endsWith('.csv')
+      ? Papa.parse(await e.target.files[0].text(), { header: true, skipEmptyLines: true }).data
+      : hojasXLSX(await e.target.files[0].arrayBuffer());
+    estadoGenerador(`Campo: ${gen.kobo.length} registros.`);
+  });
+  $g('g-file-lab').addEventListener('change', async (e) => {
+    if (!e.target.files[0]) return;
+    const f = e.target.files[0];
+    gen.lab = parseLaboratorio(f.name.toLowerCase().endsWith('.csv')
+      ? Papa.parse(await f.text(), { skipEmptyLines: true }).data
+      : filasCrudas(await f.arrayBuffer()));
+    estadoGenerador(`Laboratorio: ${Object.keys(gen.lab).length} muestras.`);
+  });
+
+  $g('btn-generar').addEventListener('click', generar);
+  $g('btn-zip-html').addEventListener('click', () => descargarZip(gen.zipHTML, 'fichas_muestras.zip'));
+  $g('btn-zip-qr').addEventListener('click', () => descargarZip(gen.zipQR, 'qr_muestras.zip'));
+}
+
+function estadoGenerador(msg, error = false) {
+  $g('g-estado').textContent = msg;
+  $g('g-estado').classList.toggle('error', !!error);
+}
+
+/* ----------------------------------------------------------- lectura XLSX */
+
+function filasCrudas(buffer) {
+  const wb = XLSX.read(buffer, { type: 'array' });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: false })
+    .filter((f) => f && f.some((v) => v != null && String(v).trim() !== ''));
+}
+
+function hojasXLSX(buffer) {
+  const filas = filasCrudas(buffer);
+  const cab = filas[0].map((h) => String(h == null ? '' : h).trim());
+  return filas.slice(1).map((f) => {
+    const o = {};
+    cab.forEach((h, i) => { o[h] = f[i]; });
+    return o;
+  });
+}
+
+function codigoDe(valor) {
+  const txt = String(valor == null ? '' : valor).trim();
+  if (/^[A-Za-z]$/.test(txt)) return txt.toUpperCase().charCodeAt(0) - 64;
+  return Number(txt);
+}
+
+function parseLaboratorio(filas) {
+  const cab = filas[0].map(norm);
+  const iEtiqueta = cab.findIndex((h) => h === 'etiqueta' || h === 'codigo_muestra');
+  const iLimites = cab.map((h, i) => (h === 'limite' ? i : -1)).filter((i) => i >= 0);
+  const iSimbolos = {};
+  cab.forEach((h, i) => {
+    const m = h.match(/^([a-z]{1,3})\s*\(?ppm\)?$/);
+    if (m && SIMBOLOS.map((s) => s.toUpperCase()).includes(m[1].toUpperCase())) {
+      iSimbolos[SIMBOLOS.find((s) => s.toUpperCase() === m[1].toUpperCase())] = i;
+    }
+  });
+  const limites = {};
+  iLimites.forEach((i, k) => {
+    const simbolo = ORDEN[k];
+    const v = parseFloat(String(filas[1][i]).replace(',', '.'));
+    if (simbolo && !isNaN(v)) limites[simbolo] = v;
+  });
+
+  const out = {};
+  filas.slice(1).forEach((f) => {
+    const codigo = codigoDe(iEtiqueta >= 0 ? f[iEtiqueta] : f[0]);
+    if (!codigo) return;
+    const datos = {};
+    Object.entries(iSimbolos).forEach(([s, i]) => {
+      const txt = String(f[i] == null ? '' : f[i]).trim();
+      datos[s] = txt.toUpperCase() === 'ND' || txt === '' ? null : parseFloat(txt.replace(',', '.'));
+    });
+    out[codigo] = { datos, limites };
+  });
+  return out;
+}
+
+function valor(row, nombres) {
+  for (const n of nombres) {
+    const k = Object.keys(row).find((x) => norm(x) === norm(n));
+    if (k !== undefined && row[k] !== '' && row[k] != null) return row[k];
+  }
+  return '—';
+}
+
+/* ------------------------------------------------------------- generación */
+
+function generar() {
+  if (!gen.kobo.length || !Object.keys(gen.lab).length) {
+    estadoGenerador('Faltan datos de campo o de laboratorio.', true);
+    return;
+  }
+  const base = ($g('g-base').value || new URL('.', document.baseURI).href).replace(/\/$/, '');
+  const modo = $g('g-contenido').value;
+  const tam = Math.max(80, Math.min(600, Number($g('g-tamano').value) || 200));
+  const fg = String($g('g-fg').value).replace('#', '');
+  const bg = String($g('g-bg').value).replace('#', '');
+  const nivel = { L: QRCode.CorrectLevel.L, M: QRCode.CorrectLevel.M, Q: QRCode.CorrectLevel.Q, H: QRCode.CorrectLevel.H }[$g('g-nivel').value];
+
+  gen.muestras = gen.kobo.map((k) => {
+    const codigo = codigoDe(valor(k, ['codigo_muestra', 'Código de muestra']));
+    if (!codigo) return null;
+    const geo = String(valor(k, ['coordenadas_gps', 'Coordenadas GPS del punto de muestreo', 'start-geopoint'])).split(/\s+/);
+    const lab = gen.lab[codigo] || { datos: {}, limites: {} };
+    const excesos = SIMBOLOS.filter((s) => lab.datos[s] != null && lab.limites[s] != null && lab.datos[s] > lab.limites[s]);
+    return {
+      codigo,
+      etiqueta: String.fromCharCode(64 + codigo),
+      localidad: valor(k, ['localidad', 'Localidad / punto de muestreo']),
+      fecha: valor(k, ['fecha_hora_muestreo', 'Fecha y hora de muestreo']),
+      responsable: valor(k, ['responsable_muestreo', 'Responsable del muestreo']),
+      contexto: valor(k, ['contexto', 'tipo_fuente', 'Tipo de Fuente']),
+      observaciones: valor(k, ['observaciones', 'Observaciones (opcional)']),
+      lat: geo[0] || '', lon: geo[1] || '',
+      datos: lab.datos, limites: lab.limites, excesos,
+      textoQR: modo === 'url' ? `${base}/muestras/${codigo}.html` : String(codigo)
+    };
+  }).filter(Boolean).sort((a, b) => a.codigo - b.codigo);
+
+  gen.zipHTML = new JSZip();
+  gen.zipQR = new JSZip();
+  const preview = $g('g-preview');
+  preview.innerHTML = '';
+
+  gen.muestras.forEach((m) => {
+    gen.zipHTML.file(`muestras/${m.codigo}.html`, fichaHTML(m));
+    gen.zipQR.file(`muestra-${m.codigo}.png`, hacerQR(m.textoQR, tam, fg, bg, nivel), { base64: true });
+    const card = document.createElement('div');
+    card.className = 'preview-card';
+    card.innerHTML = `<div class="qr"></div><strong>Muestra ${m.codigo}</strong><br><a href="muestras/${m.codigo}.html">Ver ficha</a>`;
+    const canvas = hacerQRCanvas(m.textoQR, 96, fg, bg, nivel);
+    card.querySelector('.qr').appendChild(canvas);
+    preview.appendChild(card);
+  });
+
+  const index = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Muestras</title></head><body><h1>Muestras</h1><ul>'
+    + gen.muestras.map((m) => `<li><a href="${m.codigo}.html">Muestra ${m.codigo} — ${esc(m.localidad)}</a></li>`).join('')
+    + '</ul></body></html>';
+  gen.zipHTML.file('muestras/index.html', index);
+
+  $g('btn-zip-html').disabled = false;
+  $g('btn-zip-qr').disabled = false;
+  estadoGenerador(`Generadas ${gen.muestras.length} fichas y ${gen.muestras.length} QR (${modo === 'url' ? 'URL' : 'número'}).`);
+}
+
+function hacerQRCanvas(texto, size, fg, bg, nivel) {
+  const temp = document.createElement('div');
+  new QRCode(temp, { text: String(texto), width: size, height: size, colorDark: '#' + fg, colorLight: '#' + bg, correctLevel: nivel });
+  return temp.querySelector('canvas');
+}
+
+function hacerQR(texto, size, fg, bg, nivel) {
+  return hacerQRCanvas(texto, size, fg, bg, nivel).toDataURL('image/png').split(',')[1];
+}
+
+function filaResultado(m, s) {
+  const v = m.datos[s];
+  const lim = m.limites[s];
+  let estado = 'Sin límite de referencia', cls = 'sinlimite';
+  if (v == null) { estado = 'No detectado (ND)'; cls = 'nd'; }
+  else if (lim != null && v > lim) { estado = 'Supera el límite'; cls = 'excede'; }
+  else if (lim != null) { estado = 'Dentro de límites'; cls = 'ok'; }
+  return `<tr class="${cls}"><td><strong>${s}</strong></td><td>${esc(v == null ? 'ND' : v)}</td><td>${esc(lim == null ? '—' : lim)}</td><td>${esc(CATALOGO[s][1])}</td><td>${estado}</td></tr>`;
+}
+
+function fichaHTML(m) {
+  const estado = m.excesos.length ? 'Supera límite' : 'Dentro de límites';
+  const cls = m.excesos.length ? 'excede' : 'ok';
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muestra ${m.codigo} | Monitoreo de calidad de aguas</title>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.45}
+header{background:#0b1f3a;color:#fff;padding:18px 24px}main{max-width:900px;margin:0 auto;padding:20px}
+h1{margin:0;font-size:1.5rem}h2{font-size:1.05rem}.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.campo span{display:block;font-size:.72rem;text-transform:uppercase;color:#64748b}
+table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:7px 9px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f8fafc;font-size:.72rem;text-transform:uppercase;color:#64748b}tr.excede td:last-child{color:#b91c1c;font-weight:600}
+tr.ok td:last-child{color:#15803d}.badge{padding:3px 10px;border-radius:20px;font-size:.76rem;font-weight:600}
+.badge.excede{background:#fee2e2;color:#b91c1c}.badge.ok{background:#dcfce7;color:#15803d}
+#map{height:320px;border-radius:10px;border:1px solid #e2e8f0}a{color:#1d4ed8}</style></head><body>
+<header><h1>Muestra ${m.codigo} <span class="badge ${cls}">${estado}</span></h1><p>PID RQMSECI596 · etiqueta original: ${esc(m.etiqueta)} · ${esc(m.contexto)}</p></header>
+<main><section class="card"><h2>Datos de campo</h2><div class="grid">
+<div class="campo"><span>Localidad</span><strong>${esc(m.localidad)}</strong></div>
+<div class="campo"><span>Contexto</span><strong>${esc(m.contexto)}</strong></div>
+<div class="campo"><span>Fecha y hora</span><strong>${esc(m.fecha)}</strong></div>
+<div class="campo"><span>Responsable</span><strong>${esc(m.responsable)}</strong></div>
+<div class="campo"><span>Coordenadas</span><strong>${esc(m.lat)}, ${esc(m.lon)}</strong></div>
+<div class="campo"><span>Observaciones</span><strong>${esc(m.observaciones)}</strong></div>
+</div></section>
+<section class="card"><h2>Resultados de laboratorio (ppm)</h2><table><thead><tr><th>Parámetro</th><th>Valor</th><th>Límite</th><th>Norma</th><th>Estado</th></tr></thead><tbody>
+${SIMBOLOS.map((s) => filaResultado(m, s)).join('\n')}
+</tbody></table></section>
+<section class="card"><h2>Ubicación</h2><div id="map"></div></section>
+<p><a href="../index.html">← Volver al panel</a></p></main>
+<script src="../vendor/leaflet/leaflet.js"><\/script><script>
+const lat=parseFloat('${esc(m.lat)}'),lon=parseFloat('${esc(m.lon)}');
+const map=L.map('map').setView([lat,lon],11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(map);
+fetch('../data/general_obligado.geojson').then(r=>r.json()).then(j=>L.geoJSON(j,{style:{color:'#d97706',weight:2,fillColor:'#fdba74',fillOpacity:.15}}).addTo(map));
+L.circleMarker([lat,lon],{radius:9,color:'#111827',weight:2,fillColor:'${cls === 'excede' ? '#b91c1c' : '#15803d'}',fillOpacity:.95}).bindPopup('<strong>Muestra ${m.codigo}</strong>').addTo(map);
+<\/script></body></html>`;
+}
+
+function descargarZip(zip, nombre) {
+  if (!zip) return;
+  zip.generateAsync({ type: 'blob' }).then((blob) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+}

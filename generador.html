@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generador de fichas y QR | Monitoreo de calidad de aguas</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .opciones label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .25rem; }
+    .opciones input[type="text"], .opciones input[type="number"], .opciones select {
+      width: 100%; font: inherit; font-size: .85rem; padding: .4rem .5rem;
+      border: 1px solid var(--line); border-radius: 6px;
+    }
+    .preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+    .preview-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; background: #fff; }
+    .preview-card canvas, .preview-card img { width: 96px !important; height: 96px !important; image-rendering: pixelated; }
+    .preview-card strong { display: block; margin-top: .4rem; }
+    .preview-card a { font-size: .78rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Generador de fichas y QR</h1>
+      <p>Genera una página HTML por muestra y su QR, a partir de los dos Excel del proyecto.</p>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn btn-secondary" href="index.html">Volver al panel</a>
+      <button type="button" id="btn-generar" class="btn btn-primary">Generar</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="section-head"><h2><span class="num">1</span> Archivos</h2></div>
+      <div class="grid-2">
+        <div class="card">
+          <label for="g-file-kobo"><strong>Excel de campo (Kobo)</strong></label>
+          <input type="file" id="g-file-kobo" accept=".xlsx,.xls,.csv">
+          <p class="hint">Por defecto se usa <code>data/muestras_kobo.xlsx</code>.</p>
+        </div>
+        <div class="card">
+          <label for="g-file-lab"><strong>Excel de laboratorio (máquina)</strong></label>
+          <input type="file" id="g-file-lab" accept=".xlsx,.xls,.csv">
+          <p class="hint">Por defecto se usa <code>data/muestras_laboratorio.xlsx</code>.</p>
+        </div>
+      </div>
+      <div id="g-estado" class="estado">Cargando los Excel incluidos…</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head"><h2><span class="num">2</span> Opciones del QR</h2></div>
+      <div class="opciones">
+        <div>
+          <label for="g-contenido">Contenido del QR</label>
+          <select id="g-contenido">
+            <option value="url">URL de la ficha (recomendado)</option>
+            <option value="numero">Solo el número de muestra</option>
+          </select>
+        </div>
+        <div>
+          <label for="g-base">URL base (para QR con URL)</label>
+          <input type="text" id="g-base" placeholder="https://usuario.github.io/repo/">
+        </div>
+        <div>
+          <label for="g-tamano">Tamaño (px)</label>
+          <input type="number" id="g-tamano" value="200" min="80" max="600">
+        </div>
+        <div>
+          <label for="g-fg">Color frontal</label>
+          <input type="text" id="g-fg" value="0f172a">
+        </div>
+        <div>
+          <label for="g-bg">Color de fondo</label>
+          <input type="text" id="g-bg" value="ffffff">
+        </div>
+        <div>
+          <label for="g-nivel">Corrección de error</label>
+          <select id="g-nivel">
+            <option value="L">Baja (7%)</option>
+            <option value="M" selected>Media (15%)</option>
+            <option value="Q">Alta (25%)</option>
+            <option value="H">Muy alta (30%)</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">La URL base se detecta sola al abrir la página; podés cambiarla para apuntar a otro dominio.</p>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <h2><span class="num">3</span> Resultado</h2>
+        <div class="btn-group">
+          <button type="button" id="btn-zip-html" class="btn btn-secondary" disabled>Descargar fichas HTML (ZIP)</button>
+          <button type="button" id="btn-zip-qr" class="btn btn-secondary" disabled>Descargar QR (ZIP)</button>
+        </div>
+      </div>
+      <div id="g-preview" class="preview"><p class="muted">Generá para ver el lote de QR.</p></div>
+    </section>
+  </main>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/papaparse.min.js"></script>
+  <script src="js/xlsx.full.min.js"></script>
+  <script src="js/qrcode.min.js"></script>
+  <script src="js/jszip.min.js"></script>
+  <script src="js/generador.js"></script>
+</body>
+</html>

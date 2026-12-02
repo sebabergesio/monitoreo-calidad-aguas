@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muestra 9 | Monitoreo de calidad de aguas</title>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.45}
+header{background:#0b1f3a;color:#fff;padding:18px 24px}
+header p{margin:.2rem 0 0;color:#b9c9de;font-size:.85rem}
+main{max-width:900px;margin:0 auto;padding:20px}
+h1{margin:0 0 4px;font-size:1.5rem} h2{font-size:1.05rem;margin-top:0}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.campo span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b}
+.campo strong{font-size:.95rem}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th,td{padding:7px 9px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f8fafc;font-size:.72rem;text-transform:uppercase;color:#64748b}
+tr.excede td:last-child{color:#b91c1c;font-weight:600}
+tr.ok td:last-child{color:#15803d}
+tr.nd td:last-child{color:#64748b}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.76rem;font-weight:600}
+.badge.excede{background:#fee2e2;color:#b91c1c} .badge.ok{background:#dcfce7;color:#15803d}
+#map{height:320px;border-radius:10px;border:1px solid #e2e8f0}
+a{color:#1d4ed8}
+footer{max-width:900px;margin:0 auto;padding:0 20px 30px;color:#64748b;font-size:.78rem}
+</style>
+</head>
+<body>
+<header><h1>Muestra 9 <span class="badge ok">Dentro de límites</span></h1>
+<p>PID RQMSECI596 · General Obligado, Santa Fe · etiqueta original: I · basural/RSU</p></header>
+<main>
+<section class="card">
+<h2>Datos de campo</h2>
+<div class="grid">
+<div class="campo"><span>Localidad / punto</span><strong>Las Garzas</strong></div>
+<div class="campo"><span>Contexto</span><strong>Basural / RSU · basural/RSU</strong></div>
+<div class="campo"><span>Fecha y hora de muestreo</span><strong>2025-11-05</strong></div>
+<div class="campo"><span>Responsable</span><strong>Equipo de investigacion</strong></div>
+<div class="campo"><span>Coordenadas</span><strong>-28.847, -59.500</strong></div>
+<div class="campo"><span>Observaciones</span><strong>Agua de lluvia estancada</strong></div>
+</div>
+</section>
+<section class="card">
+<h2>Resultados de laboratorio (ppm)</h2>
+<table><thead><tr><th>Parámetro</th><th>Valor</th><th>Límite</th><th>Norma</th><th>Estado</th></tr></thead>
+<tbody><tr class="sinlimite"><td><strong>Zn</strong></td><td>0.11</td><td>—</td><td>Ley 11.220</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Fe</strong></td><td>0.99</td><td>—</td><td>Ley 11.220</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Mn</strong></td><td>0.02</td><td>—</td><td>Ley 11.220</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Cu</strong></td><td>0.0</td><td>—</td><td>Ley 11.220</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Al</strong></td><td>1.86</td><td>—</td><td>Ley 11.220 / OMS</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Mg</strong></td><td>2.51</td><td>—</td><td>Ley 11.220</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Ca</strong></td><td>17.01</td><td>—</td><td>Ley 11.220</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Na</strong></td><td>0.28</td><td>—</td><td>Planilla (confirmado por dirección)</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Cr</strong></td><td>0.01</td><td>—</td><td>Ley 11.220 / OMS</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Cd</strong></td><td>0.0</td><td>—</td><td>Planilla (confirmado por dirección)</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Pb</strong></td><td>32.47</td><td>—</td><td>Ley 11.220 (OMS: 0.01)</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Ni</strong></td><td>0.01</td><td>—</td><td>Sin límite cargado</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>Si</strong></td><td>6.91</td><td>—</td><td>Sin límite cargado</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>K</strong></td><td>26.65</td><td>—</td><td>Sin límite cargado</td><td>Sin límite de referencia</td></tr>
+<tr class="sinlimite"><td><strong>P</strong></td><td>0.9</td><td>—</td><td>Sin límite cargado</td><td>Sin límite de referencia</td></tr>
+<tr class="nd"><td><strong>Co</strong></td><td>ND</td><td>—</td><td>Sin límite cargado</td><td>No detectado (ND)</td></tr></tbody></table>
+</section>
+<section class="card"><h2>Ubicación</h2><div id="map"></div></section>
+<p><a href="../index.html">← Volver al panel de monitoreo</a></p>
+</main>
+<footer>Fuente: planilla de laboratorio (MP-AES) y exportación de KoboToolbox. Límites: Ley 11.220 / OMS 2017.</footer>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script>
+const lat = parseFloat('-28.847'), lon = parseFloat('-59.500');
+const map = L.map('map').setView([lat, lon], 11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+fetch('../data/general_obligado.geojson').then(r => r.json()).then(j => {
+  L.geoJSON(j, {style:{color:'#d97706',weight:2,fillColor:'#fdba74',fillOpacity:.15}}).addTo(map);
+});
+L.circleMarker([lat, lon], {radius:9,color:'#111827',weight:2,fillColor:'#15803d',fillOpacity:.95})
+  .bindPopup('<strong>Muestra 9</strong><br>Las Garzas').addTo(map);
+</script>
+</body>
+</html>
