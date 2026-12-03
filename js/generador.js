@@ -33,23 +33,8 @@ function detectarBaseURL() {
 
 document.addEventListener('DOMContentLoaded', iniciarGenerador);
 
-async function iniciarGenerador() {
-  try {
-    const [koboBuf, labBuf] = await Promise.all([
-      fetch('data/muestras_kobo.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null)),
-      fetch('data/muestras_laboratorio.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null))
-    ]);
-    if (!koboBuf || !labBuf) {
-      estadoGenerador('Los Excel de ejemplo no están publicados. Cargá los dos archivos con los selectores.');
-      return;
-    }
-    gen.kobo = hojasXLSX(koboBuf);
-    gen.lab = parseLaboratorio(filasCrudas(labBuf));
-    estadoGenerador(`Excel incluidos cargados: ${gen.kobo.length} de campo, ${Object.keys(gen.lab).length} de laboratorio.`);
-  } catch (err) {
-    estadoGenerador('No se pudieron cargar los Excel incluidos.', true);
-    console.error(err);
-  }
+function iniciarGenerador() {
+  estadoGenerador('Sin muestras cargadas. Cargá el Excel de campo y el de laboratorio con los selectores.');
 
   $g('g-file-kobo').addEventListener('change', async (e) => {
     if (!e.target.files[0]) return;

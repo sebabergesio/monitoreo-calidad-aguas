@@ -93,7 +93,7 @@ function iniciar() {
   iniciarMapas();
   enlazarUI();
   cargarGeometrias();
-  cargarMuestrasInforme();
+  ponerEstado('Sin muestras cargadas. Cargá la exportación de KoboToolbox y la planilla de laboratorio para empezar.');
 }
 
 /* ------------------------------------------------------------------ mapas */
@@ -173,35 +173,11 @@ function enlazarUI() {
   $('select-parametro').addEventListener('change', () => dibujarGraficos());
   $('btn-exportar').addEventListener('click', exportarCSV);
   $('btn-imprimir-qr').addEventListener('click', imprimirQR);
-  $('btn-cargar-informe').addEventListener('click', cargarMuestrasInforme);
   $('filtro-basural').addEventListener('change', (e) => {
     state.filtroBasural = e.target.checked;
     renderTabla();
     renderMarkers();
   });
-}
-
-/* Carga opcional: 18 muestras del trabajo de la JIT con GPS aproximado
- * estimado a partir del mapa de distribución de puntos. */
-async function cargarMuestrasInforme() {
-  try {
-    const [koboBuffer, labBuffer] = await Promise.all([
-      fetch('data/muestras_kobo.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null)),
-      fetch('data/muestras_laboratorio.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null))
-    ]);
-    if (!koboBuffer || !labBuffer) {
-      ponerEstado('Los Excel de ejemplo no están publicados. Cargá el de campo y el de laboratorio con los selectores.');
-      return;
-    }
-    state.kobo = filasXLSX(koboBuffer);
-    state.qrUrls = {};
-    procesarFilasLaboratorio(filasXLSXCrudas(labBuffer));
-    ponerEstado('18 muestras del informe cargadas desde la plantilla de Kobo, con GPS aproximado.');
-    procesarTodo();
-  } catch (err) {
-    ponerEstado('No se pudieron cargar las muestras del informe.', true);
-    console.error(err);
-  }
 }
 
 /* Devuelve una hoja por nombre (o la primera si no se indica). */

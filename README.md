@@ -31,13 +31,9 @@ Después entrá a **http://localhost:8000**.
 
 ## Uso
 
-1. Al abrir el panel (`panel.html`) se cargan automáticamente las 18 muestras del informe desde **dos Excel limpios** ubicados en `data/`:
-   - `muestras_kobo.xlsx`: plantilla de exportación de KoboToolbox con 18 filas, sin el registro de prueba (generada con `generar_kobo.py`).
-   - `muestras_laboratorio.xlsx`: salida limpia de la máquina (28 columnas: `Etiqueta`, 16 concentraciones en ppm y 11 `Límite`), sin las columnas agregadas a mano (tipo de fuente, localidad, fecha, observaciones). Esas se toman del Excel de campo.
-   El botón «Recargar 18 muestras del informe (GPS aprox.)» vuelve a ese dataset. Para trabajar con datos propios, cargá la exportación **CSV/XLSX de KoboToolbox** y la planilla de **laboratorio (.xlsx o .csv)** en los selectores.
+1. El panel (`panel.html`) abre **sin muestras cargadas**. Para empezar, cargá la exportación **CSV/XLSX de KoboToolbox** y la planilla de **laboratorio (.xlsx o .csv)** en los selectores, o usá la **plantilla única** (sección de plantillas). No hay datos de ejemplo ni carga automática.
 2. En **Control del cruce** se ven duplicados, muestras sin coordenadas, códigos sin contraparte y resultados `ND`, además del número de muestras vinculadas a basurales/RSU.
    - Si el archivo de campo trae las columnas `contexto` y `vinculada_basural`, esas muestras se marcan con **borde negro** en el mapa y con una etiqueta ámbar en la tabla. El casillero «Mostrar solo muestras vinculadas a basurales / RSU» filtra mapa, tabla e impresión de QR.
-   - En el dataset del informe se marcan como basural/RSU las muestras **D y J** (GIRSU), **I** (basural) y **M y N** (a 200 m / al lado de un basural, según observaciones). Las categorías restantes son Pozo, Residual e Industrial.
 3. El **mapa** muestra el departamento resaltado, las muestras coloreadas por estado y, en el recuadro, la provincia de Santa Fe para ver que General Obligado está dentro de ella. Botones «Ver Santa Fe» / «Ver General Obligado».
 4. En **Gráficos** se elige un parámetro: barras por muestra con la línea del límite y un anillo con el estado general.
 5. En **Muestras y códigos QR** se ve cada muestra con su QR. «Descargar QR» guarda el PNG; «Imprimir etiquetas QR» abre una hoja de etiquetas lista para imprimir y pegar en los frascos.

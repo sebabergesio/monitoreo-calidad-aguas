@@ -189,7 +189,10 @@ select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line); bo
 .badge-excede { background: #fee2e2; color: var(--rojo); }
 .badge-sindatos { background: #e2e8f0; color: #475569; }
 
-.mapa-wrap { position: relative; }
+/* Leaflet usa z-index 200-700 en sus paneles internos: al aislar el mapa en su
+ * propio contexto de apilamiento, el topbar sticky (z-index 60) queda arriba. */
+.mapa-wrap { position: relative; z-index: 1; }
+#map { position: relative; z-index: 0; }
 #map { height: min(90vh, 900px); min-height: 650px; border-radius: 10px; border: 1px solid var(--line); }
 #minimap-wrap {
   position: absolute;
