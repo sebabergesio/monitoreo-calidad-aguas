@@ -34,7 +34,6 @@ function detectarBaseURL() {
 document.addEventListener('DOMContentLoaded', iniciarGenerador);
 
 async function iniciarGenerador() {
-  $g('g-base').value = detectarBaseURL();
   try {
     const [koboBuf, labBuf] = await Promise.all([
       fetch('data/muestras_kobo.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null)),
@@ -150,7 +149,7 @@ function generar() {
     estadoGenerador('Faltan datos de campo o de laboratorio.', true);
     return;
   }
-  const base = ($g('g-base').value || detectarBaseURL()).replace(/\/+$/, '');
+  const base = detectarBaseURL().replace(/\/+$/, '');
   const modo = $g('g-contenido').value;
   const tam = Math.max(80, Math.min(600, Number($g('g-tamano').value) || 200));
   const fg = String($g('g-fg').value).replace('#', '');

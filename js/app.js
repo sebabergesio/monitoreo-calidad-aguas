@@ -133,18 +133,6 @@ function enlazarUI() {
   $('btn-exportar').addEventListener('click', exportarCSV);
   $('btn-imprimir-qr').addEventListener('click', imprimirQR);
   $('btn-cargar-informe').addEventListener('click', cargarMuestrasInforme);
-
-  /* La URL base se detecta sola desde la dirección del navegador: no hay que
-   * copiar/pegar nada. Si el usuario la edita, los QRs se regeneran al instante. */
-  const qrBase = $('qr-base');
-  if (qrBase) {
-    qrBase.value = detectarBaseURL();
-    qrBase.addEventListener('input', () => {
-      document.querySelectorAll('.qr-cell').forEach((el) => colocarQR(el, Number(el.dataset.code)));
-      document.querySelectorAll('.qr-print').forEach((el) => colocarQR(el, Number(el.dataset.code)));
-    });
-  }
-
   $('filtro-basural').addEventListener('change', (e) => {
     state.filtroBasural = e.target.checked;
     renderTabla();
@@ -511,12 +499,10 @@ function detectarBaseURL() {
   }
 }
 
-/* El QR lleva la URL absoluta de la ficha individual de la muestra.
- * Usa la URL detectada (o la que el usuario haya ajustado en el input). */
+/* El QR lleva la URL absoluta de la ficha individual de la muestra,
+ * deducida de la dirección del navegador. Sin configuración manual. */
 function urlMuestra(codigo) {
-  const input = $('qr-base');
-  const base = (input && input.value.trim()) || detectarBaseURL();
-  return `${base.replace(/\/+$/, '')}/muestras/${codigo}.html`;
+  return `${detectarBaseURL().replace(/\/+$/, '')}/muestras/${codigo}.html`;
 }
 
 function colocarQR(contenedor, codigo) {
