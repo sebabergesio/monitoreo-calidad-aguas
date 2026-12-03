@@ -18,10 +18,23 @@ const $g = (id) => document.getElementById(id);
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const esc = (s) => String(s == null ? '—' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* URL de respaldo solo si se abre como archivo local (un QR file:/// es inútil
+ * desde el celular). En GitHub Pages o cualquier servidor se detecta la real. */
+const URL_PUBLICADA = 'https://sebabergesio.github.io/monitoreo-calidad-aguas/';
+
+function detectarBaseURL() {
+  try {
+    const detectada = new URL('.', document.baseURI || window.location.href).href;
+    return detectada.startsWith('file:') ? URL_PUBLICADA : detectada;
+  } catch (err) {
+    return URL_PUBLICADA;
+  }
+}
+
 document.addEventListener('DOMContentLoaded', iniciarGenerador);
 
 async function iniciarGenerador() {
-  $g('g-base').value = new URL('.', document.baseURI).href;
+  $g('g-base').value = detectarBaseURL();
   try {
     const [koboBuf, labBuf] = await Promise.all([
       fetch('data/muestras_kobo.xlsx').then((r) => (r.ok ? r.arrayBuffer() : null)),
@@ -137,7 +150,7 @@ function generar() {
     estadoGenerador('Faltan datos de campo o de laboratorio.', true);
     return;
   }
-  const base = ($g('g-base').value || new URL('.', document.baseURI).href).replace(/\/$/, '');
+  const base = ($g('g-base').value || detectarBaseURL()).replace(/\/+$/, '');
   const modo = $g('g-contenido').value;
   const tam = Math.max(80, Math.min(600, Number($g('g-tamano').value) || 200));
   const fg = String($g('g-fg').value).replace('#', '');
