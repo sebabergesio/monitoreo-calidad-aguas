@@ -303,7 +303,7 @@ ${m.fotos && m.fotos.length ? `<section class="card"><h2>Fotos del sitio</h2><di
 ${SIMBOLOS.map((s) => filaResultado(m, s)).join('\n')}
 </tbody></table></section>
 <section class="card"><h2>Ubicación</h2><div id="map"></div></section>
-<p><a href="../index.html">← Volver al panel</a></p></main>
+<p><a href="../panel.html">← Volver al panel</a> · <a href="../index.html">Inicio</a></p></main>
 <script src="../vendor/leaflet/leaflet.js"><\/script><script>
 const lat=parseFloat('${esc(m.lat)}'),lon=parseFloat('${esc(m.lon)}');
 const map=L.map('map').setView([lat,lon],11);

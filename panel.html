@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoreo de calidad de aguas | PID RQMSECI596</title>
+  <meta name="description" content="Panel de monitoreo: cruce de muestras, mapa interactivo, gráficos, códigos QR y fichas individuales de calidad de agua.">
+  <meta name="theme-color" content="#0b1f3a">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Monitoreo de calidad de aguas</h1>
+      <p>PID RQMSECI596 &middot; General Obligado, Santa Fe &middot; registro, cruce y visualización de muestras</p>
+    </div>
+    <div class="topbar-actions">
+      <a href="index.html" class="btn btn-secondary">← Inicio</a>
+      <button type="button" id="btn-exportar" class="btn btn-secondary">Descargar datos unificados (CSV)</button>
+      <button type="button" id="btn-imprimir-qr" class="btn btn-primary">Imprimir etiquetas QR</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="carga">
+      <div class="section-head">
+        <h2><span class="num">1</span> Cargar archivos</h2>
+        <span class="section-note">Todo el procesamiento ocurre en tu navegador; no se sube nada a internet.</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <label for="file-kobo"><strong>Exportación de KoboToolbox (CSV)</strong></label>
+          <input type="file" id="file-kobo" accept=".csv,.xlsx,.xls,text/csv">
+          <p class="hint">CSV o XLSX de Kobo. Debe incluir <code>codigo_muestra</code> y <code>coordenadas_gps</code> (o sus etiquetas en español). Se usan también localidad, fecha, responsable, foto y observaciones.</p>
+        </div>
+        <div class="card">
+          <label for="file-lab"><strong>Planilla de laboratorio (.xlsx o .csv)</strong></label>
+          <input type="file" id="file-lab" accept=".xlsx,.xls,.csv">
+          <p class="hint">Columnas de concentración en ppm (<code>Zn (ppm)</code>, ...) y las 11 columnas <code>Límite</code>. El código se toma de <code>Etiqueta</code> (A&ndash;R se convierte a 1&ndash;18).</p>
+        </div>
+      </div>
+      <div class="carga-opcional">
+        <button type="button" id="btn-cargar-informe" class="btn btn-secondary">Recargar 18 muestras del informe (GPS aprox.)</button>
+        <span class="hint">Ubicación aproximada tomada del mapa del trabajo presentado en la JIT. Es solo para visualizar; no reemplaza tus archivos reales.</span>
+      </div>
+      <div id="estado" class="estado">Cargando las 18 muestras del informe…</div>
+    </section>
+
+    <section class="panel" id="validacion">
+      <div class="section-head"><h2><span class="num">2</span> Control del cruce</h2></div>
+      <div id="indicadores" class="indicadores"><p class="muted">Esperando datos&hellip;</p></div>
+      <div id="alertas" class="alertas"></div>
+    </section>
+
+    <section class="panel" id="mapa">
+      <div class="section-head">
+        <h2><span class="num">3</span> Mapa de muestras</h2>
+        <div class="btn-group">
+          <button type="button" id="btn-ver-sf" class="btn btn-secondary">Ver Santa Fe</button>
+          <button type="button" id="btn-ver-go" class="btn btn-secondary">Ver General Obligado</button>
+        </div>
+      </div>
+      <div class="mapa-wrap">
+        <div id="map"></div>
+        <div id="minimap-wrap">
+          <div class="mini-title">Contexto: Santa Fe / General Obligado</div>
+          <div id="minimap"></div>
+        </div>
+      </div>
+      <div class="leyenda">
+        <span><i class="dot dot-ok"></i> Dentro de límites</span>
+        <span><i class="dot dot-excede"></i> Supera algún límite</span>
+        <span><i class="dot dot-sindatos"></i> Sin datos de laboratorio</span>
+        <span><i class="dot dot-basural"></i> Vinculada a basural / RSU (borde negro)</span>
+      </div>
+      <label class="filtro-basural"><input type="checkbox" id="filtro-basural"> Mostrar solo muestras vinculadas a basurales / RSU</label>
+    </section>
+
+    <section class="panel" id="graficos">
+      <div class="section-head"><h2><span class="num">4</span> Gráficos</h2></div>
+      <div class="grid-2">
+        <div class="card">
+          <label for="select-parametro"><strong>Concentración por muestra</strong></label>
+          <select id="select-parametro"></select>
+          <div class="chart-box"><canvas id="chart-muestras"></canvas></div>
+        </div>
+        <div class="card">
+          <strong>Estado general de las muestras</strong>
+          <div class="chart-box"><canvas id="chart-estado"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="muestras">
+      <div class="section-head"><h2><span class="num">5</span> Muestras y códigos QR</h2></div>
+      <p class="hint">Cada QR abre la <strong>ficha individual de la muestra</strong> (<code>muestras/N.html</code>) con los mismos valores del cuadro del mapa. El número entero sigue impreso en la etiqueta para cargarlo en KoboToolbox y en el laboratorio.</p>
+      <p class="hint">La dirección de las fichas se detecta automáticamente desde la página donde estés parado (GitHub Pages, localhost o cualquier dominio). No hay que configurar nada.</p>
+      <div class="table-wrap">
+        <table id="tabla-muestras">
+          <thead>
+            <tr><th>Código</th><th>Etiqueta lab.</th><th>Localidad</th><th>Contexto</th><th>Fecha y hora</th><th>Responsable</th><th>Ubicación</th><th>Estado</th><th>QR</th><th></th></tr>
+          </thead>
+          <tbody><tr><td colspan="10" class="muted">Sin datos cargados.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas &middot; UTN FRR &middot; Dir. Dra. Sandra M. Mendoza</p>
+    <p>Fuentes de límites: Ley Provincial 11.220 y OMS 2017. Geometrías: Georef (JGM), WGS84.</p>
+  </footer>
+
+  <section id="print-sheet" aria-hidden="true"></section>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/papaparse.min.js"></script>
+  <script src="js/xlsx.full.min.js"></script>
+  <script src="js/qrcode.min.js"></script>
+  <script src="js/chart.umd.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -4,9 +4,18 @@ Web estática para el proyecto PID RQMSECI596: cruza la exportación de KoboTool
 
 Todo corre en el navegador: no hay backend, no se suben datos a ningún servidor y funciona en GitHub Pages.
 
+## Estructura de páginas
+
+| Archivo | Contenido |
+|---|---|
+| `index.html` | **Portada institucional**: presentación del proyecto, cómo funciona, plataforma, normativa y equipo. Es la página que abre GitHub Pages. |
+| `panel.html` | Panel de monitoreo: carga de archivos, cruce, mapa, gráficos, tabla y QR. |
+| `generador.html` | Generador de fichas HTML y códigos QR a partir de los Excel. |
+| `muestras/N.html` | Ficha individual de cada muestra (generada por `generar_html.py`). |
+
 ## Cómo abrirla
 
-Los mapas cargan archivos GeoJSON locales, así que hay que servir la carpeta por HTTP (no abrir `index.html` con doble clic):
+Los mapas cargan archivos GeoJSON locales, así que hay que servir la carpeta por HTTP (no abrir los HTML con doble clic):
 
 ```powershell
 .\servir.ps1
@@ -22,7 +31,7 @@ Después entrá a **http://localhost:8000**.
 
 ## Uso
 
-1. Al abrir la página se cargan automáticamente las 18 muestras del informe desde **dos Excel limpios** ubicados en `data/`:
+1. Al abrir el panel (`panel.html`) se cargan automáticamente las 18 muestras del informe desde **dos Excel limpios** ubicados en `data/`:
    - `muestras_kobo.xlsx`: plantilla de exportación de KoboToolbox con 18 filas, sin el registro de prueba (generada con `generar_kobo.py`).
    - `muestras_laboratorio.xlsx`: salida limpia de la máquina (28 columnas: `Etiqueta`, 16 concentraciones en ppm y 11 `Límite`), sin las columnas agregadas a mano (tipo de fuente, localidad, fecha, observaciones). Esas se toman del Excel de campo.
    El botón «Recargar 18 muestras del informe (GPS aprox.)» vuelve a ese dataset. Para trabajar con datos propios, cargá la exportación **CSV/XLSX de KoboToolbox** y la planilla de **laboratorio (.xlsx o .csv)** en los selectores.
@@ -80,7 +89,8 @@ Leaflet 1.9.4, PapaParse 5.4.1, SheetJS 0.18.5, qrcodejs 1.0.0 y Chart.js 4.4.1.
 
 1. Subir esta carpeta a un repositorio.
 2. En Settings → Pages, elegir la rama principal y la carpeta `/root`.
-3. El sitio queda en `https://<usuario>.github.io/<repo>/`.
+3. El sitio queda en `https://<usuario>.github.io/<repo>/` (portada). El panel está en `https://<usuario>.github.io/<repo>/panel.html`.
+4. **Importante:** GitHub Pages publica la rama configurada en Settings → Pages (en este repo, `master`). Si trabajás en otra rama, integrá los cambios o pusheá también a esa rama para que se vean publicados.
 
 ## Limitaciones conocidas
 

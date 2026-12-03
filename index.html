@@ -1,121 +1,245 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Monitoreo de calidad de aguas | PID RQMSECI596</title>
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitoreo de calidad de aguas | PID RQMSECI596 · UTN FRR</title>
+<meta name="description" content="Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas. Registro, cruce, mapa, gráficos, códigos QR y fichas por muestra.">
+<meta name="theme-color" content="#0b1f3a">
+<meta property="og:title" content="Monitoreo de calidad de aguas · PID RQMSECI596">
+<meta property="og:description" content="Registro, cruce y visualización de muestras de agua en General Obligado, Santa Fe. Todo el procesamiento ocurre en el navegador.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--navy:#0b1f3a;--navy2:#122f52;--azul:#1d4ed8;--azul-claro:#dbeafe;--naranja:#d97706;--verde:#15803d;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f6f8fb}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+.nav{position:sticky;top:0;z-index:50;background:rgba(11,31,58,.96);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.08)}
+.nav-inner{max-width:1140px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:.95rem}
+.brand svg{width:28px;height:28px;flex:none}
+.nav-links{display:flex;gap:22px;align-items:center;color:#c7d6e8;font-size:.85rem}
+.nav-links a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:.88rem;font-weight:600;padding:11px 18px;border-radius:8px;border:1px solid transparent;cursor:pointer;transition:.15s}
+.btn-primary{background:var(--azul);color:#fff}
+.btn-primary:hover{background:#1e40af;transform:translateY(-1px)}
+.btn-light{background:#fff;color:var(--navy)}
+.btn-light:hover{background:#e8f0ff}
+.btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+.hero{background:radial-gradient(1100px 500px at 85% -10%,#1e4d8c 0%,transparent 60%),linear-gradient(135deg,#0b1f3a,#122f52);color:#fff;padding:76px 0 88px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:22px 22px;opacity:.35;pointer-events:none}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9fc4ff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:6px 12px;border-radius:20px}
+.hero h1{font-size:clamp(2.1rem,4.2vw,3.4rem);line-height:1.1;margin:20px 0 16px;letter-spacing:-.02em}
+.hero h1 span{color:#fbbf24}
+.hero p.lead{font-size:1.06rem;color:#c7d6e8;max-width:610px;margin:0 0 28px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.mock{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.mock-head{display:flex;align-items:center;justify-content:space-between;font-size:.72rem;color:#b9c9de;margin-bottom:14px}
+.mock-dots{display:flex;gap:5px}.mock-dots i{width:7px;height:7px;border-radius:50%;background:#4b6b93}
+.mock-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.mock-card{background:rgba(255,255,255,.09);border-radius:9px;padding:11px}
+.mock-card b{display:block;font-size:1.3rem;line-height:1.1}
+.mock-card small{font-size:.63rem;color:#b9c9de}
+.mock-chart{height:120px;display:flex;align-items:flex-end;gap:7px;background:rgba(255,255,255,.05);border-radius:9px;padding:12px}
+.mock-chart i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#60a5fa,#1d4ed8);opacity:.9}
+.mock-chart i:nth-child(4),.mock-chart i:nth-child(9){background:linear-gradient(180deg,#fbbf24,#d97706)}
+.stats{background:#fff;border-bottom:1px solid var(--line)}
+.stats-grid{max-width:1140px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:repeat(4,1fr)}
+.stat{padding:26px 10px;text-align:center;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-size:1.7rem;color:var(--navy);line-height:1.2}
+.stat span{font-size:.78rem;color:var(--muted)}
+.section{padding:72px 0}
+.section.alt{background:#eef3f9}
+.sec-head{max-width:680px;margin-bottom:34px}
+.kicker{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--azul)}
+.section h2{font-size:clamp(1.6rem,3vw,2.15rem);line-height:1.2;margin:8px 0 12px;letter-spacing:-.01em}
+.section h2+p{color:var(--muted);margin:0;font-size:.98rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card .icon{width:38px;height:38px;border-radius:9px;background:var(--azul-claro);color:var(--azul);display:grid;place-items:center;font-weight:800;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:1.02rem}
+.card p{margin:0;color:var(--muted);font-size:.9rem}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;counter-reset:paso}
+.step{position:relative;padding-left:52px}
+.step:before{counter-increment:paso;content:counter(paso);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.step h3{margin:4px 0 6px;font-size:1rem}
+.step p{margin:0;color:var(--muted);font-size:.89rem}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.feature{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;gap:14px;align-items:flex-start}
+.feature .tick{color:var(--verde);font-weight:800}
+.feature h3{margin:0 0 4px;font-size:.96rem}
+.feature p{margin:0;color:var(--muted);font-size:.86rem}
+.norm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.norm{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+.norm b{display:block;color:var(--navy);font-size:.95rem;margin-bottom:4px}
+.norm span{font-size:.84rem;color:var(--muted)}
+.note{margin-top:20px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:14px 16px;font-size:.87rem}
+.team{display:flex;flex-wrap:wrap;gap:28px;align-items:center}
+.team-badge{background:var(--navy);color:#fff;border-radius:12px;padding:22px 26px;min-width:220px}
+.team-badge b{display:block;font-size:1.05rem}
+.team-badge span{font-size:.8rem;color:#b9c9de}
+.team p{max-width:620px;margin:0;color:var(--muted)}
+.cta{background:linear-gradient(135deg,#1d4ed8,#1e40af);color:#fff;text-align:center;padding:64px 0}
+.cta h2{margin:0 0 10px;font-size:clamp(1.5rem,3vw,2rem)}
+.cta p{margin:0 0 24px;color:#dbeafe}
+footer{background:#08182d;color:#94a8c2;padding:30px 0;font-size:.8rem}
+.foot-inner{max-width:1140px;margin:0 auto;padding:0 24px;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr;gap:32px}.mock{display:none}.nav-links{display:none}.stats-grid{grid-template-columns:repeat(2,1fr)}.stat:nth-child(2){border-right:0}.stat:nth-child(1),.stat:nth-child(2){border-bottom:1px solid var(--line)}.section{padding:52px 0}}
+</style>
 </head>
 <body>
-  <header class="topbar">
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html" aria-label="Inicio">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 2C12 8 6 14 6 20a10 10 0 0 0 20 0c0-6-6-12-10-18Z" fill="#3b82f6"/><path d="M16 6c-3 5-7 10-7 14a7 7 0 0 0 14 0c0-4-4-9-7-14Z" fill="#93c5fd"/><circle cx="16" cy="20" r="3" fill="#fff"/></svg>
+      Monitoreo de aguas
+    </a>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="#proyecto">El proyecto</a>
+      <a href="#como">Cómo funciona</a>
+      <a href="#plataforma">Plataforma</a>
+      <a href="#normativa">Normativa</a>
+      <a href="#equipo">Equipo</a>
+    </nav>
+    <a class="btn btn-primary" href="panel.html">Abrir panel →</a>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
     <div>
-      <h1>Monitoreo de calidad de aguas</h1>
-      <p>PID RQMSECI596 &middot; General Obligado, Santa Fe &middot; registro, cruce y visualización de muestras</p>
+      <span class="eyebrow">PID RQMSECI596 · UTN FRR</span>
+      <h1>Calidad del agua, <span>con trazabilidad</span></h1>
+      <p class="lead">Sistema digital para la adquisición y gestión de datos de campañas de monitoreo en General Obligado, Santa Fe. Del frasco al mapa, con cada muestra identificada y verificable.</p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="panel.html">Abrir panel de monitoreo</a>
+        <a class="btn btn-ghost" href="muestras/index.html">Ver fichas de muestras</a>
+      </div>
     </div>
-    <div class="topbar-actions">
-      <button type="button" id="btn-exportar" class="btn btn-secondary">Descargar datos unificados (CSV)</button>
-      <button type="button" id="btn-imprimir-qr" class="btn btn-primary">Imprimir etiquetas QR</button>
+    <div class="mock" aria-hidden="true">
+      <div class="mock-head"><span>Panel de monitoreo · vista previa</span><span class="mock-dots"><i></i><i></i><i></i></span></div>
+      <div class="mock-grid">
+        <div class="mock-card"><b>18</b><small>Muestras</small></div>
+        <div class="mock-card"><b>16</b><small>Parámetros</small></div>
+        <div class="mock-card"><b>11</b><small>Límites</small></div>
+      </div>
+      <div class="mock-chart"><i style="height:36%"></i><i style="height:58%"></i><i style="height:44%"></i><i style="height:82%"></i><i style="height:51%"></i><i style="height:67%"></i><i style="height:39%"></i><i style="height:73%"></i><i style="height:91%"></i><i style="height:48%"></i><i style="height:62%"></i><i style="height:55%"></i></div>
     </div>
-  </header>
+  </div>
+</section>
 
-  <main>
-    <section class="panel" id="carga">
-      <div class="section-head">
-        <h2><span class="num">1</span> Cargar archivos</h2>
-        <span class="section-note">Todo el procesamiento ocurre en tu navegador; no se sube nada a internet.</span>
-      </div>
-      <div class="grid-2">
-        <div class="card">
-          <label for="file-kobo"><strong>Exportación de KoboToolbox (CSV)</strong></label>
-          <input type="file" id="file-kobo" accept=".csv,.xlsx,.xls,text/csv">
-          <p class="hint">CSV o XLSX de Kobo. Debe incluir <code>codigo_muestra</code> y <code>coordenadas_gps</code> (o sus etiquetas en español). Se usan también localidad, fecha, responsable, foto y observaciones.</p>
-        </div>
-        <div class="card">
-          <label for="file-lab"><strong>Planilla de laboratorio (.xlsx o .csv)</strong></label>
-          <input type="file" id="file-lab" accept=".xlsx,.xls,.csv">
-          <p class="hint">Columnas de concentración en ppm (<code>Zn (ppm)</code>, ...) y las 11 columnas <code>Límite</code>. El código se toma de <code>Etiqueta</code> (A&ndash;R se convierte a 1&ndash;18).</p>
-        </div>
-      </div>
-      <div class="carga-opcional">
-        <button type="button" id="btn-cargar-informe" class="btn btn-secondary">Recargar 18 muestras del informe (GPS aprox.)</button>
-        <span class="hint">Ubicación aproximada tomada del mapa del trabajo presentado en la JIT. Es solo para visualizar; no reemplaza tus archivos reales.</span>
-      </div>
-      <div id="estado" class="estado">Cargando las 18 muestras del informe…</div>
-    </section>
+<section class="stats" aria-label="Cifras del proyecto">
+  <div class="stats-grid">
+    <div class="stat"><b>18</b><span>muestras relevadas</span></div>
+    <div class="stat"><b>16</b><span>parámetros analizados</span></div>
+    <div class="stat"><b>11</b><span>límites normativos</span></div>
+    <div class="stat"><b>100%</b><span>procesamiento local</span></div>
+  </div>
+</section>
 
-    <section class="panel" id="validacion">
-      <div class="section-head"><h2><span class="num">2</span> Control del cruce</h2></div>
-      <div id="indicadores" class="indicadores"><p class="muted">Esperando datos&hellip;</p></div>
-      <div id="alertas" class="alertas"></div>
-    </section>
+<section class="section" id="proyecto">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">El proyecto</span>
+      <h2>Un solo identificador, de la etiqueta al informe</h2>
+      <p>El número entero de muestra es la clave que conecta el frasco, la carga en KoboToolbox y la planilla de laboratorio. Ese cruce es el corazón del sistema.</p>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="icon">01</div><h3>Registro de campo</h3><p>Coordenadas, localidad, fecha, responsable, contexto, observaciones y fotografía del sitio se capturan con el formulario de KoboToolbox.</p></div>
+      <div class="card"><div class="icon">02</div><h3>Cruce con laboratorio</h3><p>Las concentraciones en ppm de la máquina (MP-AES) se vinculan por etiqueta. Se detectan duplicados, muestras sin contraparte y valores <em>ND</em>.</p></div>
+      <div class="card"><div class="icon">03</div><h3>Visualización territorial</h3><p>Mapa interactivo de General Obligado con el contexto de Santa Fe, coloreado por estado y con marcas especiales para sitios vinculados a basurales o RSU.</p></div>
+      <div class="card"><div class="icon">04</div><h3>Trazabilidad física</h3><p>Cada frasco recibe una etiqueta con un QR que abre su ficha individual: mismos valores del mapa, resultados de laboratorio y fotos del sitio.</p></div>
+    </div>
+  </div>
+</section>
 
-    <section class="panel" id="mapa">
-      <div class="section-head">
-        <h2><span class="num">3</span> Mapa de muestras</h2>
-        <div class="btn-group">
-          <button type="button" id="btn-ver-sf" class="btn btn-secondary">Ver Santa Fe</button>
-          <button type="button" id="btn-ver-go" class="btn btn-secondary">Ver General Obligado</button>
-        </div>
-      </div>
-      <div class="mapa-wrap">
-        <div id="map"></div>
-        <div id="minimap-wrap">
-          <div class="mini-title">Contexto: Santa Fe / General Obligado</div>
-          <div id="minimap"></div>
-        </div>
-      </div>
-      <div class="leyenda">
-        <span><i class="dot dot-ok"></i> Dentro de límites</span>
-        <span><i class="dot dot-excede"></i> Supera algún límite</span>
-        <span><i class="dot dot-sindatos"></i> Sin datos de laboratorio</span>
-        <span><i class="dot dot-basural"></i> Vinculada a basural / RSU (borde negro)</span>
-      </div>
-      <label class="filtro-basural"><input type="checkbox" id="filtro-basural"> Mostrar solo muestras vinculadas a basurales / RSU</label>
-    </section>
+<section class="section alt" id="como">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Cómo funciona</span>
+      <h2>Cuatro pasos, sin servidor intermedio</h2>
+      <p>Los archivos se procesan dentro del navegador. No se suben datos a ningún servidor: el sistema funciona incluso en una computadora sin conexión.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Cargar los Excel</h3><p>Exportación de KoboToolbox y planilla de laboratorio, o usar el dataset incluido con las 18 muestras del informe.</p></div>
+      <div class="step"><h3>Revisar el cruce</h3><p>Indicadores y alertas muestran inconsistencias antes de graficar o imprimir etiquetas.</p></div>
+      <div class="step"><h3>Explorar y exportar</h3><p>Mapa, gráficos por parámetro y descarga del dataset unificado en CSV.</p></div>
+      <div class="step"><h3>Imprimir e inspeccionar</h3><p>Etiquetas QR para los frascos y fichas HTML individuales con todos los datos de cada muestra.</p></div>
+    </div>
+  </div>
+</section>
 
-    <section class="panel" id="graficos">
-      <div class="section-head"><h2><span class="num">4</span> Gráficos</h2></div>
-      <div class="grid-2">
-        <div class="card">
-          <label for="select-parametro"><strong>Concentración por muestra</strong></label>
-          <select id="select-parametro"></select>
-          <div class="chart-box"><canvas id="chart-muestras"></canvas></div>
-        </div>
-        <div class="card">
-          <strong>Estado general de las muestras</strong>
-          <div class="chart-box"><canvas id="chart-estado"></canvas></div>
-        </div>
-      </div>
-    </section>
+<section class="section" id="plataforma">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Plataforma</span>
+      <h2>Todo lo que incluye el panel</h2>
+      <p>Herramientas pensadas para el trabajo de campo y para la posterior revisión en el laboratorio.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><span class="tick">✓</span><div><h3>Mapa interactivo</h3><p>Capas de Santa Fe y General Obligado, marcadores por estado y minimapa de contexto.</p></div></div>
+      <div class="feature"><span class="tick">✓</span><div><h3>Gráficos comparativos</h3><p>Concentración por muestra con línea de límite y estado general de la campaña.</p></div></div>
+      <div class="feature"><span class="tick">✓</span><div><h3>Control de calidad de datos</h3><p>Detección de duplicados, códigos sin contraparte, muestras sin coordenadas y valores ND.</p></div></div>
+      <div class="feature"><span class="tick">✓</span><div><h3>QR y etiquetas imprimibles</h3><p>Hoja de impresión con el número de muestra y QR que abre su ficha.</p></div></div>
+      <div class="feature"><span class="tick">✓</span><div><h3>Fichas individuales</h3><p>Una página HTML por muestra con datos de campo, resultados, fotos y ubicación.</p></div></div>
+      <div class="feature"><span class="tick">✓</span><div><h3>Generador de lotes</h3><p>Crea fichas y códigos QR desde los Excel, con opciones de tamaño, color y corrección de error.</p></div></div>
+    </div>
+  </div>
+</section>
 
-    <section class="panel" id="muestras">
-      <div class="section-head"><h2><span class="num">5</span> Muestras y códigos QR</h2></div>
-      <p class="hint">Cada QR abre la <strong>ficha individual de la muestra</strong> (<code>muestras/N.html</code>) con los mismos valores del cuadro del mapa. El número entero sigue impreso en la etiqueta para cargarlo en KoboToolbox y en el laboratorio.</p>
-      <p class="hint">La dirección de las fichas se detecta automáticamente desde la página donde estés parado (GitHub Pages, localhost o cualquier dominio). No hay que configurar nada.</p>
-      <div class="table-wrap">
-        <table id="tabla-muestras">
-          <thead>
-            <tr><th>Código</th><th>Etiqueta lab.</th><th>Localidad</th><th>Contexto</th><th>Fecha y hora</th><th>Responsable</th><th>Ubicación</th><th>Estado</th><th>QR</th><th></th></tr>
-          </thead>
-          <tbody><tr><td colspan="10" class="muted">Sin datos cargados.</td></tr></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+<section class="section alt" id="normativa">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Normativa y fuentes</span>
+      <h2>Valores de referencia trazables</h2>
+      <p>Los límites y las geometrías tienen origen documentado dentro del propio proyecto.</p>
+    </div>
+    <div class="norm-grid">
+      <div class="norm"><b>Ley Provincial 11.220</b><span>Referencia principal para los límites de metales en agua.</span></div>
+      <div class="norm"><b>OMS 2017</b><span>Complemento para parámetros con recomendación internacional.</span></div>
+      <div class="norm"><b>Georef (JGM)</b><span>Geometrías de provincia y departamento en WGS84.</span></div>
+      <div class="norm"><b>MP-AES</b><span>Técnica de análisis de la planilla de laboratorio.</span></div>
+    </div>
+    <p class="note"><strong>Nota metodológica:</strong> las coordenadas del dataset incluido son aproximadas, estimadas a partir del mapa de distribución del trabajo presentado en la JIT. Sirven para visualización y no reemplazan el GPS real de cada envío.</p>
+  </div>
+</section>
 
-  <footer>
-    <p>Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas &middot; UTN FRR &middot; Dir. Dra. Sandra M. Mendoza</p>
-    <p>Fuentes de límites: Ley Provincial 11.220 y OMS 2017. Geometrías: Georef (JGM), WGS84.</p>
-  </footer>
+<section class="section" id="equipo">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Equipo</span>
+      <h2>Proyecto académico con aplicación territorial</h2>
+    </div>
+    <div class="team">
+      <div class="team-badge"><b>UTN FRR</b><span>Universidad Tecnológica Nacional<br>Facultad Regional Reconquista</span></div>
+      <p>Desarrollado en el marco del PID RQMSECI596, con dirección de la Dra. Sandra M. Mendoza. El sistema busca ordenar, verificar y hacer consultable la información de calidad de agua generada durante las campañas de monitoreo.</p>
+    </div>
+  </div>
+</section>
 
-  <section id="print-sheet" aria-hidden="true"></section>
+<section class="cta">
+  <div class="wrap">
+    <h2>¿Listo para revisar las muestras?</h2>
+    <p>Abrí el panel para cargar tus archivos o explorar el dataset incluido.</p>
+    <a class="btn btn-light" href="panel.html">Abrir panel de monitoreo →</a>
+  </div>
+</section>
+</main>
 
-  <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/papaparse.min.js"></script>
-  <script src="js/xlsx.full.min.js"></script>
-  <script src="js/qrcode.min.js"></script>
-  <script src="js/chart.umd.min.js"></script>
-  <script src="js/app.js"></script>
+<footer>
+  <div class="foot-inner">
+    <span>Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas · PID RQMSECI596</span>
+    <span><a href="panel.html">Panel</a> · <a href="generador.html">Generador</a> · <a href="muestras/index.html">Fichas</a></span>
+  </div>
+</footer>
 </body>
 </html>

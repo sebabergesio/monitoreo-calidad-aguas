@@ -250,7 +250,7 @@ footer{{max-width:900px;margin:0 auto;padding:0 20px 30px;color:#64748b;font-siz
 <tbody>{filas}</tbody></table>
 </section>
 <section class="card"><h2>Ubicación</h2><div id="map"></div></section>
-<p><a href="../index.html">← Volver al panel de monitoreo</a></p>
+<p><a href="../panel.html">← Volver al panel de monitoreo</a> · <a href="../index.html">Inicio</a></p>
 </main>
 <footer>Fuente: planilla de laboratorio (MP-AES) y exportación de KoboToolbox. Límites: Ley 11.220 / OMS 2017.</footer>
 <script src="../vendor/leaflet/leaflet.js"></script>
