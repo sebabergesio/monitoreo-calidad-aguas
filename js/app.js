@@ -46,6 +46,18 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const escapeHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+
+/* Fotos de una muestra: URLs de Kobo o nombres de archivo en la carpeta fotos/. */
+function fotosDe(valor) {
+  const txt = String(valor == null ? '' : valor).trim();
+  if (!txt) return [];
+  return txt.split(/[\s,;]+/).map((t) => t.replace(/^["']|["']$/g, '')).filter((t) => (
+    /^https?:\/\//i.test(t) || /\.(jpe?g|png|webp|gif)$/i.test(t)
+  )).map((t) => (/^https?:\/\//i.test(t) ? t : `fotos/${t}`));
+}
 
 /* Solo se usa como punto de partida si la página se abre como archivo local:
  * un QR file:/// no puede escanearse desde el celular. En GitHub Pages o
@@ -351,6 +363,7 @@ function procesarTodo() {
       basural: norm(valorColumna(k, ['vinculada_basural'])) === 'si'
         || norm(valorColumna(k, ['contexto', 'tipo_fuente'])) === 'basural / rsu',
       foto: valorColumna(k, ['foto_sitio', 'Fotografía del sitio (opcional)']),
+      fotos: fotosDe(valorColumna(k, ['foto_sitio', 'Fotografía del sitio (opcional)'])),
       observaciones: valorColumna(k, ['observaciones', 'Observaciones (opcional)']),
       mediciones, excesos, nd, medicionesValidas, estado
     };
@@ -423,6 +436,7 @@ function popupHTML(m) {
     <b>Responsable:</b> ${m.responsable}<br>
     <b>Coordenadas:</b> ${m.coords ? m.coords[0].toFixed(5) + ', ' + m.coords[1].toFixed(5) : '—'}${m.observaciones ? '<br><b>Obs:</b> ' + m.observaciones : ''}</p>
     ${filas ? `<table style="font-size:.78rem"><thead><tr><th>Parám.</th><th>Valor</th><th>Límite</th><th></th></tr></thead><tbody>${filas}</tbody></table>` : '<p class="muted">Sin datos de laboratorio.</p>'}
+    ${(m.fotos || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">${m.fotos.slice(0, 4).map((src) => `<img src="${escapeHtml(src)}" alt="Foto muestra ${m.codigo}" style="width:74px;height:74px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0" loading="lazy" onerror="this.remove()">`).join('')}</div>` : ''}
   </div>`;
 }
 

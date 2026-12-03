@@ -45,6 +45,11 @@
           <input type="file" id="g-file-lab" accept=".xlsx,.xls,.csv">
           <p class="hint">Por defecto se usa <code>data/muestras_laboratorio.xlsx</code>.</p>
         </div>
+        <div class="card">
+          <label for="g-file-fotos"><strong>Fotos de las muestras (opcional)</strong></label>
+          <input type="file" id="g-file-fotos" accept="image/*" multiple>
+          <p class="hint">Podés seleccionar varias. El nombre debe empezar con el número de muestra (ej. <code>1.jpg</code>, <code>1_2.jpg</code>). También se usan las URLs que vengan en la columna de foto de Kobo.</p>
+        </div>
       </div>
       <div id="g-estado" class="estado">Cargando los Excel incluidos…</div>
     </section>

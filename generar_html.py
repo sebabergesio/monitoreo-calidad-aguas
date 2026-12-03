@@ -9,6 +9,7 @@ Usa el mismo catálogo y orden de límites que la web. Ejecutar:
 """
 import html
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -16,6 +17,8 @@ from openpyxl import load_workbook
 
 BASE = Path(__file__).resolve().parent
 SALIDA = BASE / "muestras"
+FOTOS = BASE / "fotos"
+EXT_IMAGENES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 CATALOGO = {
     "Zn": (5, "Ley 11.220"), "Fe": (0.2, "Ley 11.220"), "Mn": (0.1, "Ley 11.220"),
@@ -62,8 +65,43 @@ def leer_campos():
             "lat": geo[0] if len(geo) > 1 else "",
             "lon": geo[1] if len(geo) > 1 else "",
             "observaciones": d.get("Observaciones (opcional)") or "—",
+            "foto": next((v for k, v in d.items() if "foto" in str(k).lower() or "fotograf" in str(k).lower()), "") or "",
         }
     return out
+
+
+def fotos_de(codigo, campo):
+    """Fotos de una muestra: archivos en fotos/ y URLs de la columna de Kobo.
+
+    Se admiten archivos `fotos/{codigo}.jpg`, `fotos/{codigo}_1.jpg`, etc.,
+    y también el nombre de archivo que venga en la celda de la foto.
+    Las URLs (http/https) se usan directamente.
+    """
+    encontradas = []
+    vistas = set()
+
+    def agregar(src):
+        if src and src not in vistas:
+            vistas.add(src)
+            encontradas.append(src)
+
+    if FOTOS.is_dir():
+        for patron in (f"{codigo}.*", f"{codigo}_*.*"):
+            for archivo in sorted(FOTOS.glob(patron)):
+                if archivo.is_file() and archivo.suffix.lower() in EXT_IMAGENES:
+                    agregar(f"../fotos/{archivo.name}")
+
+    tokens = str(campo.get("foto") or "").replace(",", " ").replace(";", " ").split()
+    for token in tokens:
+        token = token.strip().strip('"\'')
+        if re.match(r"^https?://", token, re.I):
+            agregar(token)
+        elif Path(token).suffix.lower() in EXT_IMAGENES:
+            archivo = FOTOS / Path(token).name
+            if archivo.is_file():
+                agregar(f"../fotos/{archivo.name}")
+
+    return encontradas
 
 
 def leer_laboratorio():
@@ -136,6 +174,15 @@ def pagina(campo, lab):
     estado = "Supera límite" if excesos else ("Dentro de límites" if datos else "Sin datos de laboratorio")
     cls = "excede" if excesos else "ok"
     badge = " · basural/RSU" if campo["basural"] else ""
+    fotos = fotos_de(codigo, campo)
+    galeria = ""
+    if fotos:
+        tarjetas = "\n".join(
+            f'<a href="{esc(src)}" target="_blank" rel="noopener"><img src="{esc(src)}" '
+            f'alt="Foto de la muestra {codigo}" loading="lazy" onerror="this.parentNode.remove()"></a>'
+            for src in fotos
+        )
+        galeria = f'<section class="card"><h2>Fotos del sitio</h2><div class="fotos">{tarjetas}</div></section>'
 
     return f"""<!DOCTYPE html>
 <html lang="es">
@@ -164,6 +211,9 @@ tr.nd td:last-child{{color:#64748b}}
 .badge{{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.76rem;font-weight:600}}
 .badge.excede{{background:#fee2e2;color:#b91c1c}} .badge.ok{{background:#dcfce7;color:#15803d}}
 #map{{height:320px;border-radius:10px;border:1px solid #e2e8f0}}
+.fotos{{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}}
+.fotos a{{display:block;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#f1f5f9}}
+.fotos img{{display:block;width:100%;height:170px;object-fit:cover}}
 a{{color:#1d4ed8}}
 footer{{max-width:900px;margin:0 auto;padding:0 20px 30px;color:#64748b;font-size:.78rem}}
 </style>
@@ -183,7 +233,7 @@ footer{{max-width:900px;margin:0 auto;padding:0 20px 30px;color:#64748b;font-siz
 <div class="campo"><span>Observaciones</span><strong>{esc(campo['observaciones'])}</strong></div>
 </div>
 </section>
-<section class="card">
+{galeria}<section class="card">
 <h2>Resultados de laboratorio (ppm)</h2>
 <table><thead><tr><th>Parámetro</th><th>Valor</th><th>Límite</th><th>Norma</th><th>Estado</th></tr></thead>
 <tbody>{filas}</tbody></table>

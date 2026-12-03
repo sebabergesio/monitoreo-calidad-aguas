@@ -12,7 +12,7 @@ const CATALOGO = {
 const ORDEN = ['Zn', 'Fe', 'Mn', 'Cu', 'Al', 'Mg', 'Ca', 'Na', 'Cr', 'Cd', 'Pb'];
 const SIMBOLOS = Object.keys(CATALOGO);
 
-const gen = { kobo: [], lab: {}, muestras: [], zipHTML: null, zipQR: null };
+const gen = { kobo: [], lab: {}, muestras: [], fotos: [], zipHTML: null, zipQR: null };
 
 const $g = (id) => document.getElementById(id);
 const norm = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -65,6 +65,22 @@ async function iniciarGenerador() {
       ? Papa.parse(await f.text(), { skipEmptyLines: true }).data
       : filasCrudas(await f.arrayBuffer()));
     estadoGenerador(`Laboratorio: ${Object.keys(gen.lab).length} muestras.`);
+  });
+
+  $g('g-file-fotos').addEventListener('change', async (e) => {
+    gen.fotos = [];
+    for (const archivo of e.target.files) {
+      const data = await new Promise((res, rej) => {
+        const lector = new FileReader();
+        lector.onload = () => res(String(lector.result).split(',')[1]);
+        lector.onerror = rej;
+        lector.readAsDataURL(archivo);
+      });
+      gen.fotos.push({ nombre: archivo.name, data });
+    }
+    estadoGenerador(gen.fotos.length
+      ? `${gen.fotos.length} foto(s) cargada(s). Se incluirán en el ZIP de fichas.`
+      : 'Sin fotos cargadas; se usarán solo las URLs del Excel de campo.');
   });
 
   $g('btn-generar').addEventListener('click', generar);
@@ -142,6 +158,26 @@ function valor(row, nombres) {
   return '—';
 }
 
+/* Fotos de una muestra: URLs/nombres del Excel + archivos subidos cuyo nombre
+ * empieza por el número de muestra (1.jpg, 1_2.jpg, ...). */
+function fotosDe(valorFoto, codigo) {
+  const txt = String(valorFoto == null ? '' : valorFoto).trim();
+  const srcs = [];
+  const vistos = new Set();
+  const agregar = (s) => { if (s && !vistos.has(s)) { vistos.add(s); srcs.push(s); } };
+
+  txt.split(/[\s,;]+/).map((t) => t.replace(/^["']|["']$/g, '')).forEach((t) => {
+    if (/^https?:\/\//i.test(t)) agregar(t);
+    else if (/\.(jpe?g|png|webp|gif)$/i.test(t)) agregar(`../fotos/${t.split(/[\\/]/).pop()}`);
+  });
+
+  const re = new RegExp(`(^|[^0-9])${codigo}([^0-9]|$)`);
+  gen.fotos.filter((f) => re.test(f.nombre) && /\.(jpe?g|png|webp|gif)$/i.test(f.nombre))
+    .forEach((f) => agregar(`../fotos/${f.nombre}`));
+
+  return srcs;
+}
+
 /* ------------------------------------------------------------- generación */
 
 function generar() {
@@ -160,6 +196,7 @@ function generar() {
     const codigo = codigoDe(valor(k, ['codigo_muestra', 'Código de muestra']));
     if (!codigo) return null;
     const geo = String(valor(k, ['coordenadas_gps', 'Coordenadas GPS del punto de muestreo', 'start-geopoint'])).split(/\s+/);
+    const foto = valor(k, ['foto_sitio', 'Fotografía del sitio (opcional)', 'foto']);
     const lab = gen.lab[codigo] || { datos: {}, limites: {} };
     const excesos = SIMBOLOS.filter((s) => lab.datos[s] != null && lab.limites[s] != null && lab.datos[s] > lab.limites[s]);
     return {
@@ -170,6 +207,7 @@ function generar() {
       responsable: valor(k, ['responsable_muestreo', 'Responsable del muestreo']),
       contexto: valor(k, ['contexto', 'tipo_fuente', 'Tipo de Fuente']),
       observaciones: valor(k, ['observaciones', 'Observaciones (opcional)']),
+      fotos: fotosDe(foto, codigo),
       lat: geo[0] || '', lon: geo[1] || '',
       datos: lab.datos, limites: lab.limites, excesos,
       textoQR: modo === 'url' ? `${base}/muestras/${codigo}.html` : String(codigo)
@@ -180,6 +218,8 @@ function generar() {
   gen.zipQR = new JSZip();
   const preview = $g('g-preview');
   preview.innerHTML = '';
+
+  gen.fotos.forEach((f) => gen.zipHTML.file(`fotos/${f.nombre}`, f.data, { base64: true }));
 
   gen.muestras.forEach((m) => {
     gen.zipHTML.file(`muestras/${m.codigo}.html`, fichaHTML(m));
@@ -236,7 +276,11 @@ table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:7px 9px
 th{background:#f8fafc;font-size:.72rem;text-transform:uppercase;color:#64748b}tr.excede td:last-child{color:#b91c1c;font-weight:600}
 tr.ok td:last-child{color:#15803d}.badge{padding:3px 10px;border-radius:20px;font-size:.76rem;font-weight:600}
 .badge.excede{background:#fee2e2;color:#b91c1c}.badge.ok{background:#dcfce7;color:#15803d}
-#map{height:320px;border-radius:10px;border:1px solid #e2e8f0}a{color:#1d4ed8}</style></head><body>
+#map{height:320px;border-radius:10px;border:1px solid #e2e8f0}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.fotos a{display:block;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#f1f5f9}
+.fotos img{display:block;width:100%;height:170px;object-fit:cover}
+a{color:#1d4ed8}</style></head><body>
 <header><h1>Muestra ${m.codigo} <span class="badge ${cls}">${estado}</span></h1><p>PID RQMSECI596 · etiqueta original: ${esc(m.etiqueta)} · ${esc(m.contexto)}</p></header>
 <main><section class="card"><h2>Datos de campo</h2><div class="grid">
 <div class="campo"><span>Localidad</span><strong>${esc(m.localidad)}</strong></div>
@@ -246,6 +290,7 @@ tr.ok td:last-child{color:#15803d}.badge{padding:3px 10px;border-radius:20px;fon
 <div class="campo"><span>Coordenadas</span><strong>${esc(m.lat)}, ${esc(m.lon)}</strong></div>
 <div class="campo"><span>Observaciones</span><strong>${esc(m.observaciones)}</strong></div>
 </div></section>
+${m.fotos && m.fotos.length ? `<section class="card"><h2>Fotos del sitio</h2><div class="fotos">${m.fotos.map((src) => `<a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="Foto de la muestra ${m.codigo}" loading="lazy" onerror="this.parentNode.remove()"></a>`).join('')}</div></section>` : ''}
 <section class="card"><h2>Resultados de laboratorio (ppm)</h2><table><thead><tr><th>Parámetro</th><th>Valor</th><th>Límite</th><th>Norma</th><th>Estado</th></tr></thead><tbody>
 ${SIMBOLOS.map((s) => filaResultado(m, s)).join('\n')}
 </tbody></table></section>
