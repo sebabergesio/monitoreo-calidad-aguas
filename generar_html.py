@@ -201,37 +201,48 @@ def pagina(campo, lab):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Muestra {codigo} | Monitoreo de calidad de aguas</title>
+<meta name="theme-color" content="#0b1f3a">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
 <style>
 *{{box-sizing:border-box}}
-body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.45}}
-header{{background:#0b1f3a;color:#fff;padding:18px 24px}}
-header p{{margin:.2rem 0 0;color:#b9c9de;font-size:.85rem}}
-main{{max-width:900px;margin:0 auto;padding:20px}}
-h1{{margin:0 0 4px;font-size:1.5rem}} h2{{font-size:1.05rem;margin-top:0}}
-.card{{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;margin-bottom:16px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}}
-.campo span{{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b}}
+body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.5}}
+.topbar{{background:radial-gradient(700px 260px at 85% -40%,#1e4d8c 0%,transparent 65%),linear-gradient(135deg,#0b1f3a,#122f52);color:#fff;padding:16px 24px;position:sticky;top:0;z-index:60;box-shadow:0 6px 18px rgba(11,31,58,.18)}}
+.topbar-inner{{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}}
+.topbar h1{{font-size:1.35rem;margin:0}}
+.topbar p{{margin:.25rem 0 0;color:#b9c9de;font-size:.82rem}}
+.nav{{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem}}
+.nav a{{color:#c7d6e8;text-decoration:none;border:1px solid rgba(255,255,255,.25);padding:5px 11px;border-radius:7px}}
+.nav a:hover{{background:rgba(255,255,255,.12);color:#fff}}
+.badge{{display:inline-block;padding:4px 11px;border-radius:20px;font-size:.74rem;font-weight:700;vertical-align:middle}}
+.badge.excede{{background:#fee2e2;color:#b91c1c}} .badge.ok{{background:#dcfce7;color:#15803d}}
+main{{max-width:980px;margin:0 auto;padding:22px}}
+h2{{font-size:1.05rem;margin:0 0 14px;color:#0b1f3a;display:flex;align-items:center;gap:.5rem}}
+.card{{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;margin-bottom:18px;box-shadow:0 2px 10px rgba(15,23,42,.05)}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}}
+.campo span{{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin-bottom:2px}}
 .campo strong{{font-size:.95rem}}
 table{{width:100%;border-collapse:collapse;font-size:.84rem}}
-th,td{{padding:7px 9px;border-bottom:1px solid #e2e8f0;text-align:left}}
-th{{background:#f8fafc;font-size:.72rem;text-transform:uppercase;color:#64748b}}
+th,td{{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left}}
+th{{background:#f1f5f9;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#475569}}
+tbody tr:hover{{background:#f8fbff}}
 tr.excede td:last-child{{color:#b91c1c;font-weight:600}}
 tr.ok td:last-child{{color:#15803d}}
 tr.nd td:last-child{{color:#64748b}}
-.badge{{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.76rem;font-weight:600}}
-.badge.excede{{background:#fee2e2;color:#b91c1c}} .badge.ok{{background:#dcfce7;color:#15803d}}
-#map{{height:320px;border-radius:10px;border:1px solid #e2e8f0}}
+#map{{height:360px;border-radius:10px;border:1px solid #e2e8f0}}
 .fotos{{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}}
 .fotos a{{display:block;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#f1f5f9}}
 .fotos img{{display:block;width:100%;height:170px;object-fit:cover}}
-a{{color:#1d4ed8}}
-footer{{max-width:900px;margin:0 auto;padding:0 20px 30px;color:#64748b;font-size:.78rem}}
+a{{color:#1d4ed8;text-underline-offset:3px}}
+footer{{max-width:980px;margin:0 auto;padding:20px 22px 32px;color:#64748b;font-size:.78rem;border-top:1px solid #e2e8f0}}
 </style>
 </head>
 <body>
-<header><h1>Muestra {codigo} <span class="badge {cls}">{esc(estado)}</span></h1>
-<p>PID RQMSECI596 · General Obligado, Santa Fe · etiqueta original: {esc(campo['etiqueta'])}{esc(badge)}</p></header>
+<header class="topbar"><div class="topbar-inner">
+<div><h1>Muestra {codigo} <span class="badge {cls}">{esc(estado)}</span></h1>
+<p>General Obligado, Santa Fe · etiqueta original: {esc(campo['etiqueta'])}{esc(badge)}</p></div>
+<nav class="nav"><a href="../index.html">Inicio</a><a href="../panel.html">Panel</a><a href="index.html">Fichas</a></nav>
+</div></header>
 <main>
 <section class="card">
 <h2>Datos de campo</h2>
@@ -275,11 +286,41 @@ def main():
     laboratorio = leer_laboratorio()
     for codigo in sorted(campos):
         (SALIDA / f"{codigo}.html").write_text(pagina(campos[codigo], laboratorio[codigo]), encoding="utf-8")
-    (SALIDA / "index.html").write_text(
-        "<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>Muestras</title></head><body>"
-        "<h1>Muestras individuales</h1><ul>"
-        + "".join(f'<li><a href="{c}.html">Muestra {c} — {esc(campos[c]["localidad"])}</a></li>' for c in sorted(campos))
-        + "</ul></body></html>", encoding="utf-8")
+    enlaces = "\n".join(
+        f'<a class="ficha-link" href="{c}.html"><span class="num-ficha">{c}</span>'
+        f'<span><strong>Muestra {c}</strong><small>{esc(campos[c]["localidad"])}</small></span></a>'
+        for c in sorted(campos)
+    )
+    (SALIDA / "index.html").write_text(f"""<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fichas de muestras | Monitoreo de calidad de aguas</title>
+<meta name="theme-color" content="#0b1f3a">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+*{{box-sizing:border-box}}
+body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.5}}
+.topbar{{background:radial-gradient(700px 260px at 85% -40%,#1e4d8c 0%,transparent 65%),linear-gradient(135deg,#0b1f3a,#122f52);color:#fff;padding:16px 24px;position:sticky;top:0;z-index:60;box-shadow:0 6px 18px rgba(11,31,58,.18)}}
+.topbar-inner{{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}}
+.topbar h1{{font-size:1.35rem;margin:0}}
+.nav{{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem}}
+.nav a{{color:#c7d6e8;text-decoration:none;border:1px solid rgba(255,255,255,.25);padding:5px 11px;border-radius:7px}}
+.nav a:hover{{background:rgba(255,255,255,.12);color:#fff}}
+main{{max-width:980px;margin:0 auto;padding:22px}}
+.card{{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;box-shadow:0 2px 10px rgba(15,23,42,.05)}}
+.lista{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:18px}}
+.ficha-link{{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fbfdff;transition:.12s}}
+.ficha-link:hover{{border-color:#93c5fd;background:#f1f7ff;transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.08)}}
+.num-ficha{{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-weight:700;flex:none}}
+.ficha-link strong{{display:block;font-size:.9rem}} .ficha-link small{{display:block;color:#64748b;font-size:.78rem}}
+footer{{max-width:980px;margin:0 auto;padding:20px 22px 32px;color:#64748b;font-size:.78rem;border-top:1px solid #e2e8f0;margin-top:22px}}
+</style></head><body>
+<header class="topbar"><div class="topbar-inner"><h1>Fichas de muestras</h1>
+<nav class="nav"><a href="../index.html">Inicio</a><a href="../panel.html">Panel</a><a href="../generador.html">Generador</a></nav></div></header>
+<main><section class="card"><strong>Individuales</strong><p class="hint" style="color:#64748b;font-size:.85rem">Una página por muestra con datos de campo, resultados de laboratorio, fotos y ubicación.</p>
+<div class="lista">{enlaces}</div></section></main>
+<footer>General Obligado, Santa Fe · Sistema de monitoreo de calidad de aguas · UTN FRRQ</footer>
+</body></html>""", encoding="utf-8")
     print(f"{len(campos)} páginas generadas en {SALIDA}")
 
 

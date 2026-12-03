@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monitoreo de calidad de aguas | PID RQMSECI596 · UTN FRR</title>
+<title>Monitoreo de calidad de aguas | UTN FRRQ</title>
 <meta name="description" content="Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas. Registro, cruce, mapa, gráficos, códigos QR y fichas por muestra.">
 <meta name="theme-color" content="#0b1f3a">
-<meta property="og:title" content="Monitoreo de calidad de aguas · PID RQMSECI596">
+<meta property="og:title" content="Monitoreo de calidad de aguas · UTN FRRQ">
 <meta property="og:description" content="Registro, cruce y visualización de muestras de agua en General Obligado, Santa Fe. Todo el procesamiento ocurre en el navegador.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -52,7 +52,7 @@ a{color:inherit;text-decoration:none}
 .stats-grid{max-width:1140px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:repeat(4,1fr)}
 .stat{padding:26px 10px;text-align:center;border-right:1px solid var(--line)}
 .stat:last-child{border-right:0}
-.stat b{display:block;font-size:1.7rem;color:var(--navy);line-height:1.2}
+.stat b{display:block;font-size:1.2rem;color:var(--navy);line-height:1.2}
 .stat span{font-size:.78rem;color:var(--muted)}
 .section{padding:72px 0}
 .section.alt{background:#eef3f9}
@@ -60,7 +60,7 @@ a{color:inherit;text-decoration:none}
 .kicker{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--azul)}
 .section h2{font-size:clamp(1.6rem,3vw,2.15rem);line-height:1.2;margin:8px 0 12px;letter-spacing:-.01em}
 .section h2+p{color:var(--muted);margin:0;font-size:.98rem}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
 .card .icon{width:38px;height:38px;border-radius:9px;background:var(--azul-claro);color:var(--azul);display:grid;place-items:center;font-weight:800;margin-bottom:14px}
 .card h3{margin:0 0 8px;font-size:1.02rem}
@@ -79,7 +79,6 @@ a{color:inherit;text-decoration:none}
 .norm{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
 .norm b{display:block;color:var(--navy);font-size:.95rem;margin-bottom:4px}
 .norm span{font-size:.84rem;color:var(--muted)}
-.note{margin-top:20px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:14px 16px;font-size:.87rem}
 .team{display:flex;flex-wrap:wrap;gap:28px;align-items:center}
 .team-badge{background:var(--navy);color:#fff;border-radius:12px;padding:22px 26px;min-width:220px}
 .team-badge b{display:block;font-size:1.05rem}
@@ -109,7 +108,7 @@ footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
       <a href="#normativa">Normativa</a>
       <a href="#equipo">Equipo</a>
     </nav>
-    <a class="btn btn-primary" href="panel.html">Abrir panel →</a>
+    <a class="btn btn-primary" href="panel.html">Acceder al sistema →</a>
   </div>
 </header>
 
@@ -117,32 +116,32 @@ footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
 <section class="hero">
   <div class="wrap">
     <div>
-      <span class="eyebrow">PID RQMSECI596 · UTN FRR</span>
+      <span class="eyebrow">PLATAFORMA DE MONITOREO · UTN FRRQ</span>
       <h1>Calidad del agua, <span>con trazabilidad</span></h1>
-      <p class="lead">Sistema digital para la adquisición y gestión de datos de campañas de monitoreo en General Obligado, Santa Fe. Del frasco al mapa, con cada muestra identificada y verificable.</p>
+      <p class="lead">Plataforma de libre acceso para el registro, cruce y consulta de datos de monitoreo de agua en General Obligado, Santa Fe. Del frasco al mapa, con cada muestra identificada y verificable.</p>
       <div class="hero-actions">
-        <a class="btn btn-light" href="panel.html">Abrir panel de monitoreo</a>
-        <a class="btn btn-ghost" href="muestras/index.html">Ver fichas de muestras</a>
+        <a class="btn btn-light" href="panel.html">Acceder al sistema</a>
+        <a class="btn btn-ghost" href="muestras/index.html">Consultar fichas</a>
       </div>
     </div>
     <div class="mock" aria-hidden="true">
       <div class="mock-head"><span>Panel de monitoreo · vista previa</span><span class="mock-dots"><i></i><i></i><i></i></span></div>
       <div class="mock-grid">
-        <div class="mock-card"><b>18</b><small>Muestras</small></div>
-        <div class="mock-card"><b>16</b><small>Parámetros</small></div>
-        <div class="mock-card"><b>11</b><small>Límites</small></div>
+        <div class="mock-card"><b>CSV</b><small>exportación Kobo</small></div>
+        <div class="mock-card"><b>XLSX</b><small>planilla de laboratorio</small></div>
+        <div class="mock-card"><b>QR</b><small>por frasco</small></div>
       </div>
       <div class="mock-chart"><i style="height:36%"></i><i style="height:58%"></i><i style="height:44%"></i><i style="height:82%"></i><i style="height:51%"></i><i style="height:67%"></i><i style="height:39%"></i><i style="height:73%"></i><i style="height:91%"></i><i style="height:48%"></i><i style="height:62%"></i><i style="height:55%"></i></div>
     </div>
   </div>
 </section>
 
-<section class="stats" aria-label="Cifras del proyecto">
+<section class="stats" aria-label="Características del sistema">
   <div class="stats-grid">
-    <div class="stat"><b>18</b><span>muestras relevadas</span></div>
-    <div class="stat"><b>16</b><span>parámetros analizados</span></div>
-    <div class="stat"><b>11</b><span>límites normativos</span></div>
-    <div class="stat"><b>100%</b><span>procesamiento local</span></div>
+    <div class="stat"><b>Privado</b><span>nada se sube a internet</span></div>
+    <div class="stat"><b>Trazable</b><span>un QR por frasco</span></div>
+    <div class="stat"><b>Territorial</b><span>mapa de General Obligado</span></div>
+    <div class="stat"><b>Normativo</b><span>Ley 11.220 y OMS 2017</span></div>
   </div>
 </section>
 
@@ -167,10 +166,10 @@ footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
     <div class="sec-head">
       <span class="kicker">Cómo funciona</span>
       <h2>Cuatro pasos, sin servidor intermedio</h2>
-      <p>Los archivos se procesan dentro del navegador. No se suben datos a ningún servidor: el sistema funciona incluso en una computadora sin conexión.</p>
+      <p>La plataforma procesa los archivos dentro del navegador. No se suben datos a ningún servidor y está disponible sin registro ni instalación.</p>
     </div>
     <div class="steps">
-      <div class="step"><h3>Cargar los Excel</h3><p>Exportación de KoboToolbox y planilla de laboratorio, o usar el dataset incluido con las 18 muestras del informe.</p></div>
+      <div class="step"><h3>Cargar los Excel</h3><p>Cargá la exportación de KoboToolbox y la planilla de laboratorio desde tu propio equipo.</p></div>
       <div class="step"><h3>Revisar el cruce</h3><p>Indicadores y alertas muestran inconsistencias antes de graficar o imprimir etiquetas.</p></div>
       <div class="step"><h3>Explorar y exportar</h3><p>Mapa, gráficos por parámetro y descarga del dataset unificado en CSV.</p></div>
       <div class="step"><h3>Imprimir e inspeccionar</h3><p>Etiquetas QR para los frascos y fichas HTML individuales con todos los datos de cada muestra.</p></div>
@@ -183,7 +182,7 @@ footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
     <div class="sec-head">
       <span class="kicker">Plataforma</span>
       <h2>Todo lo que incluye el panel</h2>
-      <p>Herramientas pensadas para el trabajo de campo y para la posterior revisión en el laboratorio.</p>
+      <p>Herramientas disponibles para el trabajo de campo, la revisión en el laboratorio y la consulta pública de los resultados.</p>
     </div>
     <div class="features">
       <div class="feature"><span class="tick">✓</span><div><h3>Mapa interactivo</h3><p>Capas de Santa Fe y General Obligado, marcadores por estado y minimapa de contexto.</p></div></div>
@@ -192,6 +191,7 @@ footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
       <div class="feature"><span class="tick">✓</span><div><h3>QR y etiquetas imprimibles</h3><p>Hoja de impresión con el número de muestra y QR que abre su ficha.</p></div></div>
       <div class="feature"><span class="tick">✓</span><div><h3>Fichas individuales</h3><p>Una página HTML por muestra con datos de campo, resultados, fotos y ubicación.</p></div></div>
       <div class="feature"><span class="tick">✓</span><div><h3>Generador de lotes</h3><p>Crea fichas y códigos QR desde los Excel, con opciones de tamaño, color y corrección de error.</p></div></div>
+      <div class="feature"><span class="tick">✓</span><div><h3>Plantillas y planilla única</h3><p>Descargá las plantillas de Kobo y laboratorio, o usá una sola planilla con ambas hojas y los QR con URL fija.</p></div></div>
     </div>
   </div>
 </section>
@@ -209,7 +209,6 @@ footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
       <div class="norm"><b>Georef (JGM)</b><span>Geometrías de provincia y departamento en WGS84.</span></div>
       <div class="norm"><b>MP-AES</b><span>Técnica de análisis de la planilla de laboratorio.</span></div>
     </div>
-    <p class="note"><strong>Nota metodológica:</strong> las coordenadas del dataset incluido son aproximadas, estimadas a partir del mapa de distribución del trabajo presentado en la JIT. Sirven para visualización y no reemplazan el GPS real de cada envío.</p>
   </div>
 </section>
 
@@ -220,24 +219,24 @@ footer a{color:#c7d6e8;text-decoration:underline;text-underline-offset:3px}
       <h2>Proyecto académico con aplicación territorial</h2>
     </div>
     <div class="team">
-      <div class="team-badge"><b>UTN FRR</b><span>Universidad Tecnológica Nacional<br>Facultad Regional Reconquista</span></div>
-      <p>Desarrollado en el marco del PID RQMSECI596, con dirección de la Dra. Sandra M. Mendoza. El sistema busca ordenar, verificar y hacer consultable la información de calidad de agua generada durante las campañas de monitoreo.</p>
+      <div class="team-badge"><b>UTN FRRQ</b><span>Universidad Tecnológica Nacional<br>Facultad Regional Reconquista</span></div>
+      <p>Desarrollado en la UTN FRRQ con dirección de la Dra. Sandra M. Mendoza. La plataforma está disponible de forma libre y abierta para equipos de campo, laboratorios, investigadores y la comunidad: ordena, verifica y hace consultable la información de calidad de agua generada durante las campañas de monitoreo.</p>
     </div>
   </div>
 </section>
 
 <section class="cta">
   <div class="wrap">
-    <h2>¿Listo para revisar las muestras?</h2>
-    <p>Abrí el panel para cargar tus archivos o explorar el dataset incluido.</p>
-    <a class="btn btn-light" href="panel.html">Abrir panel de monitoreo →</a>
+    <h2>Consultá el monitoreo de calidad de agua</h2>
+    <p>Accedé al sistema, cargá tus propios datos o explorá las fichas publicadas. No hace falta registrarse ni subir información a un servidor.</p>
+    <a class="btn btn-light" href="panel.html">Ingresar al sistema →</a>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="foot-inner">
-    <span>Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas · PID RQMSECI596</span>
+    <span>Plataforma de libre acceso · Sin registro · UTN FRRQ</span>
     <span><a href="panel.html">Panel</a> · <a href="generador.html">Generador</a> · <a href="muestras/index.html">Fichas</a></span>
   </div>
 </footer>

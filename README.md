@@ -1,6 +1,6 @@
 # Monitoreo Web
 
-Web estática para el proyecto PID RQMSECI596: cruza la exportación de KoboToolbox con la planilla de laboratorio, muestra las muestras en un mapa de **General Obligado (Santa Fe)**, grafica concentraciones, genera un **QR por muestra** y permite descargar los datos unificados.
+Web estática para el monitoreo de calidad de aguas: cruza la exportación de KoboToolbox con la planilla de laboratorio, muestra las muestras en un mapa de **General Obligado (Santa Fe)**, grafica concentraciones, genera un **QR por muestra** y permite descargar los datos unificados.
 
 Todo corre en el navegador: no hay backend, no se suben datos a ningún servidor y funciona en GitHub Pages.
 
@@ -54,6 +54,16 @@ Después entrá a **http://localhost:8000**.
 - descargar las fichas HTML en ZIP (`muestras/*.html`) y los QR en PNG.
 
 Las páginas incluidas en `muestras/` se generaron con `python generar_html.py`; ese script se puede volver a correr cuando cambien los Excel.
+
+## Plantillas y planilla única
+
+En la sección **1. Cargar archivos** del panel hay tres descargas:
+
+- **Plantilla Kobo (.xlsx)**: hoja `Campo` con los encabezados exactos y una fila de ejemplo.
+- **Plantilla laboratorio (.xlsx)**: hoja `Laboratorio` con `Etiqueta`, las columnas `X (ppm)` y las 11 columnas `Límite`.
+- **Plantilla única + QR (.xlsx)**: un solo libro con las hojas `Campo`, `Laboratorio` y `QR`. Si ya hay muestras cargadas, exporta sus datos; si no, incluye una fila de ejemplo. La hoja `QR` guarda `codigo_muestra`, `etiqueta`, `localidad` y la **URL fija** de cada ficha.
+
+La plantilla única también se puede **cargar de vuelta** con el selector «Cargar plantilla única». Al hacerlo se leen las dos hojas de datos y las URL de la hoja `QR`; el panel usa esas URL tal cual, así que los QR no se regeneran en cada sesión. Los QR generados sin plantilla única siguen deduciendo la URL de la dirección de la página.
 
 ## Regla de numeración (clave del cruce)
 

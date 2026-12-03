@@ -240,9 +240,18 @@ function generar() {
     preview.appendChild(card);
   });
 
-  const index = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Muestras</title></head><body><h1>Muestras</h1><ul>'
-    + gen.muestras.map((m) => `<li><a href="${m.codigo}.html">Muestra ${m.codigo} — ${esc(m.localidad)}</a></li>`).join('')
-    + '</ul></body></html>';
+  const enlaces = gen.muestras.map((m) => `<a class="ficha-link" href="${m.codigo}.html"><span class="num-ficha">${m.codigo}</span><span><strong>Muestra ${m.codigo}</strong><small>${esc(m.localidad)}</small></span></a>`).join('');
+  const index = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fichas de muestras | Monitoreo de calidad de aguas</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.5}
+.topbar{background:linear-gradient(135deg,#0b1f3a,#122f52);color:#fff;padding:16px 24px}.topbar h1{margin:0;font-size:1.35rem}
+main{max-width:980px;margin:0 auto;padding:22px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+.lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:18px}
+.ficha-link{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fbfdff}
+.ficha-link:hover{border-color:#93c5fd;background:#f1f7ff}.num-ficha{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#1d4ed8;color:#fff;font-weight:700;flex:none}
+.ficha-link strong{display:block;font-size:.9rem}.ficha-link small{display:block;color:#64748b;font-size:.78rem}</style></head><body>
+<header class="topbar"><h1>Fichas de muestras</h1></header><main><section class="card"><strong>Individuales</strong><div class="lista">${enlaces}</div></section></main></body></html>`;
   gen.zipHTML.file('muestras/index.html', index);
 
   $g('btn-zip-html').disabled = false;
@@ -275,21 +284,27 @@ function fichaHTML(m) {
   const cls = m.excesos.length ? 'excede' : 'ok';
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Muestra ${m.codigo} | Monitoreo de calidad de aguas</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
-<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.45}
-header{background:#0b1f3a;color:#fff;padding:18px 24px}main{max-width:900px;margin:0 auto;padding:20px}
-h1{margin:0;font-size:1.5rem}h2{font-size:1.05rem}.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.campo span{display:block;font-size:.72rem;text-transform:uppercase;color:#64748b}
-table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:7px 9px;border-bottom:1px solid #e2e8f0;text-align:left}
-th{background:#f8fafc;font-size:.72rem;text-transform:uppercase;color:#64748b}tr.excede td:last-child{color:#b91c1c;font-weight:600}
-tr.ok td:last-child{color:#15803d}.badge{padding:3px 10px;border-radius:20px;font-size:.76rem;font-weight:600}
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#0f172a;background:#f6f8fb;line-height:1.5}
+.topbar{background:radial-gradient(700px 260px at 85% -40%,#1e4d8c 0%,transparent 65%),linear-gradient(135deg,#0b1f3a,#122f52);color:#fff;padding:16px 24px;position:sticky;top:0;z-index:60;box-shadow:0 6px 18px rgba(11,31,58,.18)}
+.topbar-inner{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.topbar h1{font-size:1.35rem;margin:0}.topbar p{margin:.25rem 0 0;color:#b9c9de;font-size:.82rem}
+.nav{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem}.nav a{color:#c7d6e8;text-decoration:none;border:1px solid rgba(255,255,255,.25);padding:5px 11px;border-radius:7px}.nav a:hover{background:rgba(255,255,255,.12);color:#fff}
+main{max-width:980px;margin:0 auto;padding:22px}
+h2{font-size:1.05rem;margin:0 0 14px;color:#0b1f3a}.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;margin-bottom:18px;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.campo span{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left}
+th{background:#f1f5f9;font-size:.72rem;text-transform:uppercase;color:#475569}tbody tr:hover{background:#f8fbff}tr.excede td:last-child{color:#b91c1c;font-weight:600}
+tr.ok td:last-child{color:#15803d}.badge{padding:4px 11px;border-radius:20px;font-size:.74rem;font-weight:700}
 .badge.excede{background:#fee2e2;color:#b91c1c}.badge.ok{background:#dcfce7;color:#15803d}
-#map{height:320px;border-radius:10px;border:1px solid #e2e8f0}
+#map{height:360px;border-radius:10px;border:1px solid #e2e8f0}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .fotos a{display:block;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#f1f5f9}
 .fotos img{display:block;width:100%;height:170px;object-fit:cover}
-a{color:#1d4ed8}</style></head><body>
-<header><h1>Muestra ${m.codigo} <span class="badge ${cls}">${estado}</span></h1><p>PID RQMSECI596 · etiqueta original: ${esc(m.etiqueta)} · ${esc(m.contexto)}</p></header>
+a{color:#1d4ed8;text-underline-offset:3px}</style></head><body>
+<header class="topbar"><div class="topbar-inner"><div><h1>Muestra ${m.codigo} <span class="badge ${cls}">${estado}</span></h1><p>General Obligado, Santa Fe · etiqueta original: ${esc(m.etiqueta)} · ${esc(m.contexto)}</p></div>
+<nav class="nav"><a href="../index.html">Inicio</a><a href="../panel.html">Panel</a><a href="index.html">Fichas</a></nav></div></header>
 <main><section class="card"><h2>Datos de campo</h2><div class="grid">
 <div class="campo"><span>Localidad</span><strong>${esc(m.localidad)}</strong></div>
 <div class="campo"><span>Contexto</span><strong>${esc(m.contexto)}</strong></div>

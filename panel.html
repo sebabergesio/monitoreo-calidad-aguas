@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Monitoreo de calidad de aguas | PID RQMSECI596</title>
+  <title>Monitoreo de calidad de aguas | UTN FRRQ</title>
   <meta name="description" content="Panel de monitoreo: cruce de muestras, mapa interactivo, gráficos, códigos QR y fichas individuales de calidad de agua.">
   <meta name="theme-color" content="#0b1f3a">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
   <header class="topbar">
     <div>
       <h1>Monitoreo de calidad de aguas</h1>
-      <p>PID RQMSECI596 &middot; General Obligado, Santa Fe &middot; registro, cruce y visualización de muestras</p>
+      <p>General Obligado, Santa Fe &middot; registro, cruce y visualización de muestras</p>
     </div>
     <div class="topbar-actions">
       <a href="index.html" class="btn btn-secondary">← Inicio</a>
@@ -39,6 +39,25 @@
           <label for="file-lab"><strong>Planilla de laboratorio (.xlsx o .csv)</strong></label>
           <input type="file" id="file-lab" accept=".xlsx,.xls,.csv">
           <p class="hint">Columnas de concentración en ppm (<code>Zn (ppm)</code>, ...) y las 11 columnas <code>Límite</code>. El código se toma de <code>Etiqueta</code> (A&ndash;R se convierte a 1&ndash;18).</p>
+        </div>
+      </div>
+      <div class="plantillas">
+        <div class="card plantilla-card">
+          <strong>Descargar plantillas</strong>
+          <p class="hint">Usá estas plantillas para preparar tus datos. Incluyen los encabezados exactos y una fila de ejemplo.</p>
+          <div class="btn-row">
+            <button type="button" id="btn-plantilla-kobo" class="btn btn-secondary">Plantilla Kobo (.xlsx)</button>
+            <button type="button" id="btn-plantilla-lab" class="btn btn-secondary">Plantilla laboratorio (.xlsx)</button>
+          </div>
+        </div>
+        <div class="card plantilla-card">
+          <strong>Plantilla única (recomendado)</strong>
+          <p class="hint">Un solo XLSX con las hojas <code>Campo</code> y <code>Laboratorio</code>, más una hoja <code>QR</code> con la URL fija de cada muestra. Así el QR no se regenera en cada sesión.</p>
+          <div class="btn-row">
+            <button type="button" id="btn-plantilla-unica" class="btn btn-primary">Descargar plantilla única + QR</button>
+          </div>
+          <label for="file-unico" style="margin-top:8px"><strong>Cargar plantilla única</strong></label>
+          <input type="file" id="file-unico" accept=".xlsx,.xls">
         </div>
       </div>
       <div class="carga-opcional">
@@ -109,7 +128,7 @@
   </main>
 
   <footer>
-    <p>Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas &middot; UTN FRR &middot; Dir. Dra. Sandra M. Mendoza</p>
+    <p>Sistema digital para la adquisición y gestión de datos de campañas de monitoreo de calidad de aguas &middot; UTN FRRQ &middot; Dir. Dra. Sandra M. Mendoza</p>
     <p>Fuentes de límites: Ley Provincial 11.220 y OMS 2017. Geometrías: Georef (JGM), WGS84.</p>
   </footer>
 

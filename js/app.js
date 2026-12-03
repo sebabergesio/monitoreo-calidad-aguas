@@ -29,12 +29,30 @@ const ORDEN_LIMITES = ['Zn', 'Fe', 'Mn', 'Cu', 'Al', 'Mg', 'Ca', 'Na', 'Cr', 'Cd
 /* Normalización de símbolos: "zn" -> "Zn", "K" -> "K". */
 const SIMBOLOS = Object.fromEntries(Object.keys(CATALOGO).map((s) => [s.toUpperCase(), s]));
 
+/* Plantillas descargables: encabezados exactos + una fila de ejemplo. */
+const CABECERA_KOBO = [
+  'Código de muestra', 'Subcódigo (generado automáticamente)', 'Fecha y hora de muestreo',
+  'Localidad / punto de muestreo', 'Coordenadas GPS del punto de muestreo',
+  'Responsable del muestreo', 'contexto', 'vinculada_basural',
+  'Fotografía del sitio (opcional)', 'Fotografía del sitio (opcional)_URL', 'Observaciones (opcional)'
+];
+const EJEMPLO_KOBO = [
+  '1', 'M-260925-1200', '2025-09-26', 'Reconquista', '-29.150 -59.650 0 20',
+  'Equipo de campo', 'Pozo', 'No', '', '', 'Profundidad: 18 m'
+];
+const CABECERA_LAB = ['Etiqueta', ...Object.keys(CATALOGO).map((s) => `${s} (ppm)`), ...ORDEN_LIMITES.map(() => 'Límite')];
+const EJEMPLO_LAB = [
+  'A', ...Object.keys(CATALOGO).map((s) => (s === 'Co' ? 'ND' : '0.00')),
+  ...ORDEN_LIMITES.map((s) => (CATALOGO[s].limite == null ? '' : String(CATALOGO[s].limite)))
+];
+
 const state = {
   kobo: [],
   lab: {},            // codigo -> { simbolo: {valor, nd} }
   etiquetas: {},      // codigo -> texto original de la columna Etiqueta (A, B, ...)
   limites: {},        // simbolo -> número (tomado de la planilla)
   muestras: [],       // filas ya cruzadas
+  qrUrls: {},         // codigo -> URL fija leída de la plantilla única
   filtroBasural: false,
   mapa: null,
   minimapa: null,
@@ -144,6 +162,12 @@ function enlazarUI() {
   $('file-lab').addEventListener('change', (e) => {
     if (e.target.files[0]) leerLaboratorio(e.target.files[0]);
   });
+  $('file-unico').addEventListener('change', (e) => {
+    if (e.target.files[0]) leerPlantillaUnica(e.target.files[0]);
+  });
+  $('btn-plantilla-kobo').addEventListener('click', () => descargarPlantilla('kobo'));
+  $('btn-plantilla-lab').addEventListener('click', () => descargarPlantilla('lab'));
+  $('btn-plantilla-unica').addEventListener('click', descargarPlantillaUnica);
   $('btn-ver-sf').addEventListener('click', verSantaFe);
   $('btn-ver-go').addEventListener('click', verGeneralObligado);
   $('select-parametro').addEventListener('change', () => dibujarGraficos());
@@ -170,6 +194,7 @@ async function cargarMuestrasInforme() {
       return;
     }
     state.kobo = filasXLSX(koboBuffer);
+    state.qrUrls = {};
     procesarFilasLaboratorio(filasXLSXCrudas(labBuffer));
     ponerEstado('18 muestras del informe cargadas desde la plantilla de Kobo, con GPS aproximado.');
     procesarTodo();
@@ -179,27 +204,31 @@ async function cargarMuestrasInforme() {
   }
 }
 
-/* Convierte la primera hoja de un XLSX a filas crudas (arrays), sin quitar encabezados. */
-function filasXLSXCrudas(buffer) {
-  const wb = XLSX.read(buffer, { type: 'array' });
-  const ws = wb.Sheets[wb.SheetNames[0]];
+/* Devuelve una hoja por nombre (o la primera si no se indica). */
+function hojaXLSX(wb, nombre) {
+  if (!nombre) return wb.Sheets[wb.SheetNames[0]];
+  return wb.Sheets[nombre] || wb.Sheets[wb.SheetNames.find((n) => norm(n) === norm(nombre))];
+}
+
+/* Filas crudas (arrays) de una hoja, sin quitar encabezados. */
+function filasDeHoja(ws) {
   return XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: false })
     .filter((f) => f && f.some((v) => v != null && String(v).trim() !== ''));
 }
 
-/* Convierte la primera hoja de un XLSX a array de objetos usando la fila 1 como encabezado. */
-function filasXLSX(buffer) {
-  const wb = XLSX.read(buffer, { type: 'array' });
-  const ws = wb.Sheets[wb.SheetNames[0]];
-  const filas = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: false });
+function filasXLSXCrudas(buffer, nombre) {
+  return filasDeHoja(hojaXLSX(XLSX.read(buffer, { type: 'array' }), nombre));
+}
+
+/* Hoja a array de objetos usando la fila 1 como encabezado. */
+function filasXLSX(buffer, nombre) {
+  const filas = filasDeHoja(hojaXLSX(XLSX.read(buffer, { type: 'array' }), nombre));
   const cabeceras = filas[0].map((h) => String(h == null ? '' : h).trim());
-  return filas.slice(1)
-    .filter((f) => f && f.some((v) => v != null && String(v).trim() !== ''))
-    .map((f) => {
-      const fila = {};
-      cabeceras.forEach((h, i) => { fila[h] = f[i]; });
-      return fila;
-    });
+  return filas.slice(1).map((f) => {
+    const fila = {};
+    cabeceras.forEach((h, i) => { fila[h] = f[i]; });
+    return fila;
+  });
 }
 
 function ponerEstado(mensaje, error = false) {
@@ -225,6 +254,7 @@ async function leerKobo(file) {
     });
   }
   state.kobo = state.kobo.filter((r) => Object.values(r).some((v) => v != null && String(v).trim() !== ''));
+  state.qrUrls = {};
   ponerEstado(`Kobo: ${state.kobo.length} registro(s) leídos.`);
   procesarTodo();
 }
@@ -246,6 +276,108 @@ async function leerLaboratorio(file) {
     procesarTodo();
   } catch (err) {
     ponerEstado('No se pudo leer la planilla de laboratorio.', true);
+    console.error(err);
+  }
+}
+
+/* --------------------------------------------------------- plantillas XLSX */
+
+function descargarLibro(hojas, nombre) {
+  const wb = XLSX.utils.book_new();
+  hojas.forEach(({ filas, titulo }) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), titulo));
+  XLSX.writeFile(wb, nombre);
+}
+
+function descargarPlantilla(tipo) {
+  if (tipo === 'kobo') {
+    descargarLibro([{ titulo: 'Campo', filas: [CABECERA_KOBO, EJEMPLO_KOBO] }], 'plantilla_kobo.xlsx');
+  } else {
+    descargarLibro([{ titulo: 'Laboratorio', filas: [CABECERA_LAB, EJEMPLO_LAB] }], 'plantilla_laboratorio.xlsx');
+  }
+  ponerEstado('Plantilla descargada con encabezados y una fila de ejemplo. Completala y cargala desde los selectores.');
+}
+
+/* Arma las tres hojas a partir de lo que hay cargado, o con el ejemplo si no hay nada. */
+function filasUnificadas() {
+  const campo = [CABECERA_KOBO];
+  const lab = [CABECERA_LAB];
+  const qr = [['codigo_muestra', 'etiqueta', 'localidad', 'url']];
+
+  if (!state.muestras.length) {
+    campo.push(EJEMPLO_KOBO);
+    lab.push(EJEMPLO_LAB);
+    qr.push(['1', 'A', 'Reconquista', urlMuestra(1)]);
+    return { campo, lab, qr };
+  }
+
+  state.muestras.forEach((m) => {
+    campo.push([
+      m.codigo, '', m.fecha || '', m.localidad || '',
+      m.coords ? `${m.coords[0]} ${m.coords[1]} 0 20` : '', m.responsable || '',
+      m.contexto || '', m.basural ? 'Si' : 'No',
+      m.foto || '', (m.foto || '').startsWith('http') ? m.foto : '',
+      m.observaciones || ''
+    ]);
+    const datos = state.lab[m.codigo] || {};
+    lab.push([
+      m.codigo,
+      ...Object.keys(CATALOGO).map((s) => {
+        const d = datos[s];
+        if (!d) return '';
+        return d.nd ? 'ND' : (d.valor == null ? '' : String(d.valor));
+      }),
+      ...ORDEN_LIMITES.map((s) => (state.limites[s] == null ? '' : String(state.limites[s])))
+    ]);
+    qr.push([
+      m.codigo, state.etiquetas[m.codigo] || String.fromCharCode(64 + m.codigo),
+      m.localidad || '', urlMuestra(m.codigo)
+    ]);
+  });
+  return { campo, lab, qr };
+}
+
+function descargarPlantillaUnica() {
+  const { campo, lab, qr } = filasUnificadas();
+  descargarLibro([
+    { titulo: 'Campo', filas: campo },
+    { titulo: 'Laboratorio', filas: lab },
+    { titulo: 'QR', filas: qr }
+  ], 'plantilla_unica_muestras.xlsx');
+  ponerEstado(`Plantilla única descargada: ${campo.length - 1} muestra(s), ${qr.length - 1} QR con URL fija.`);
+}
+
+function objetosDeHoja(ws) {
+  const filas = filasDeHoja(ws);
+  const cab = filas[0].map((h) => String(h == null ? '' : h).trim());
+  return filas.slice(1).map((f) => Object.fromEntries(cab.map((h, i) => [h, f[i]])));
+}
+
+async function leerPlantillaUnica(file) {
+  try {
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const hojaCampo = hojaXLSX(wb, 'Campo');
+    const hojaLab = hojaXLSX(wb, 'Laboratorio');
+    if (!hojaCampo || !hojaLab) {
+      ponerEstado('La plantilla única debe tener las hojas «Campo» y «Laboratorio».', true);
+      return;
+    }
+
+    state.kobo = objetosDeHoja(hojaCampo).filter((r) => Object.values(r).some((v) => v != null && String(v).trim() !== ''));
+    procesarFilasLaboratorio(filasDeHoja(hojaLab));
+
+    state.qrUrls = {};
+    const hojaQr = hojaXLSX(wb, 'QR');
+    if (hojaQr) {
+      filasDeHoja(hojaQr).slice(1).forEach((f) => {
+        const codigo = normalizarCodigo(f[0]);
+        const url = String(f[3] == null ? '' : f[3]).trim();
+        if (codigo !== '' && codigo != null && /^https?:\/\//i.test(url)) state.qrUrls[codigo] = url;
+      });
+    }
+    ponerEstado(`Plantilla única cargada: ${state.kobo.length} registro(s) de campo, ${Object.keys(state.lab).length} de laboratorio, ${Object.keys(state.qrUrls).length} QR fijos.`);
+    procesarTodo();
+  } catch (err) {
+    ponerEstado('No se pudo leer la plantilla única.', true);
     console.error(err);
   }
 }
@@ -521,10 +653,12 @@ function detectarBaseURL() {
   }
 }
 
-/* El QR lleva la URL absoluta de la ficha individual de la muestra,
- * deducida de la dirección del navegador. Sin configuración manual. */
+/* El QR lleva la URL absoluta de la ficha individual de la muestra.
+ * Si se cargó la plantilla única, se usa la URL guardada en ella (QR fijo);
+ * si no, se deduce de la dirección del navegador. */
 function urlMuestra(codigo) {
-  return `${detectarBaseURL().replace(/\/+$/, '')}/muestras/${codigo}.html`;
+  const guardada = state.qrUrls && state.qrUrls[codigo];
+  return guardada || `${detectarBaseURL().replace(/\/+$/, '')}/muestras/${codigo}.html`;
 }
 
 function colocarQR(contenedor, codigo) {
