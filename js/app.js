@@ -51,10 +51,15 @@ const escapeHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => 
 ));
 
 /* Fotos de una muestra: URLs de Kobo o nombres de archivo en la carpeta fotos/. */
-function fotosDe(valor) {
-  const txt = String(valor == null ? '' : valor).trim();
-  if (!txt) return [];
-  return txt.split(/[\s,;]+/).map((t) => t.replace(/^["']|["']$/g, '')).filter((t) => (
+function fotosDe(...valores) {
+  const tokens = [];
+  valores.forEach((v) => {
+    const txt = String(v == null ? '' : v).trim();
+    if (!txt) return;
+    if (/^https?:\/\//i.test(txt)) tokens.push(txt);
+    else tokens.push(...txt.split(/[\s,;]+/));
+  });
+  return tokens.map((t) => t.replace(/^["']|["']$/g, '')).filter((t) => (
     /^https?:\/\//i.test(t) || /\.(jpe?g|png|webp|gif)$/i.test(t)
   )).map((t) => (/^https?:\/\//i.test(t) ? t : `fotos/${t}`));
 }
@@ -363,7 +368,10 @@ function procesarTodo() {
       basural: norm(valorColumna(k, ['vinculada_basural'])) === 'si'
         || norm(valorColumna(k, ['contexto', 'tipo_fuente'])) === 'basural / rsu',
       foto: valorColumna(k, ['foto_sitio', 'Fotografía del sitio (opcional)']),
-      fotos: fotosDe(valorColumna(k, ['foto_sitio', 'Fotografía del sitio (opcional)'])),
+      fotos: fotosDe(
+        valorColumna(k, ['foto_sitio', 'Fotografía del sitio (opcional)']),
+        valorColumna(k, ['fotografía del sitio (opcional)_url', 'foto_url', 'foto_sitio_url'])
+      ),
       observaciones: valorColumna(k, ['observaciones', 'Observaciones (opcional)']),
       mediciones, excesos, nd, medicionesValidas, estado
     };

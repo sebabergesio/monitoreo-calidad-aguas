@@ -65,7 +65,12 @@ def leer_campos():
             "lat": geo[0] if len(geo) > 1 else "",
             "lon": geo[1] if len(geo) > 1 else "",
             "observaciones": d.get("Observaciones (opcional)") or "—",
-            "foto": next((v for k, v in d.items() if "foto" in str(k).lower() or "fotograf" in str(k).lower()), "") or "",
+            "foto": next((v for k, v in d.items()
+                          if ("foto" in str(k).lower() or "fotograf" in str(k).lower())
+                          and not str(k).lower().strip().endswith("_url")), "") or "",
+            "foto_url": next((v for k, v in d.items()
+                              if ("foto" in str(k).lower() or "fotograf" in str(k).lower())
+                              and str(k).lower().strip().endswith("_url")), "") or "",
         }
     return out
 
@@ -91,7 +96,13 @@ def fotos_de(codigo, campo):
                 if archivo.is_file() and archivo.suffix.lower() in EXT_IMAGENES:
                     agregar(f"../fotos/{archivo.name}")
 
-    tokens = str(campo.get("foto") or "").replace(",", " ").replace(";", " ").split()
+    tokens = []
+    for valor in (campo.get("foto"), campo.get("foto_url")):
+        txt = str(valor or "").strip()
+        if txt.startswith(("http://", "https://")):
+            tokens.append(txt)
+        else:
+            tokens.extend(txt.replace(",", " ").replace(";", " ").split())
     for token in tokens:
         token = token.strip().strip('"\'')
         if re.match(r"^https?://", token, re.I):

@@ -160,13 +160,20 @@ function valor(row, nombres) {
 
 /* Fotos de una muestra: URLs/nombres del Excel + archivos subidos cuyo nombre
  * empieza por el número de muestra (1.jpg, 1_2.jpg, ...). */
-function fotosDe(valorFoto, codigo) {
-  const txt = String(valorFoto == null ? '' : valorFoto).trim();
+function fotosDe(codigo, ...valores) {
   const srcs = [];
   const vistos = new Set();
   const agregar = (s) => { if (s && !vistos.has(s)) { vistos.add(s); srcs.push(s); } };
 
-  txt.split(/[\s,;]+/).map((t) => t.replace(/^["']|["']$/g, '')).forEach((t) => {
+  const tokens = [];
+  valores.forEach((v) => {
+    const txt = String(v == null ? '' : v).trim();
+    if (!txt || txt === '—') return;
+    if (/^https?:\/\//i.test(txt)) tokens.push(txt);
+    else tokens.push(...txt.split(/[\s,;]+/));
+  });
+
+  tokens.map((t) => t.replace(/^["']|["']$/g, '')).forEach((t) => {
     if (/^https?:\/\//i.test(t)) agregar(t);
     else if (/\.(jpe?g|png|webp|gif)$/i.test(t)) agregar(`../fotos/${t.split(/[\\/]/).pop()}`);
   });
@@ -197,6 +204,7 @@ function generar() {
     if (!codigo) return null;
     const geo = String(valor(k, ['coordenadas_gps', 'Coordenadas GPS del punto de muestreo', 'start-geopoint'])).split(/\s+/);
     const foto = valor(k, ['foto_sitio', 'Fotografía del sitio (opcional)', 'foto']);
+    const fotoUrl = valor(k, ['fotografía del sitio (opcional)_url', 'foto_url', 'foto_sitio_url']);
     const lab = gen.lab[codigo] || { datos: {}, limites: {} };
     const excesos = SIMBOLOS.filter((s) => lab.datos[s] != null && lab.limites[s] != null && lab.datos[s] > lab.limites[s]);
     return {
@@ -207,7 +215,7 @@ function generar() {
       responsable: valor(k, ['responsable_muestreo', 'Responsable del muestreo']),
       contexto: valor(k, ['contexto', 'tipo_fuente', 'Tipo de Fuente']),
       observaciones: valor(k, ['observaciones', 'Observaciones (opcional)']),
-      fotos: fotosDe(foto, codigo),
+      fotos: fotosDe(codigo, foto, fotoUrl),
       lat: geo[0] || '', lon: geo[1] || '',
       datos: lab.datos, limites: lab.limites, excesos,
       textoQR: modo === 'url' ? `${base}/muestras/${codigo}.html` : String(codigo)
