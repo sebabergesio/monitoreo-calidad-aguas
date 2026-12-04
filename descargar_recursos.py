@@ -34,22 +34,43 @@ def fetch(url):
 
 def save_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{path.name}: {len(data.get('features', []))} features, {path.stat().st_size} bytes")
 
 
-def main():
-    departamentos = json.loads(fetch("https://apis.datos.gob.ar/georef/api/v2.0/departamentos.geojson"))
-    general_obligado = [
-        f for f in departamentos["features"]
-        if f["properties"].get("nombre") == "General Obligado"
-        and f["properties"].get("provincia", {}).get("nombre") == "Santa Fe"
-    ]
-    save_json(BASE / "data/general_obligado.geojson", {"type": "FeatureCollection", "features": general_obligado})
+def entidad_de_ndjson(url, nombre, provincia=None):
+    """Busca una entidad en el NDJSON completo (único formato con geometría sin simplificar)."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=240) as response:
+        for linea in response:
+            if not linea.strip():
+                continue
+            try:
+                entidad = json.loads(linea)
+            except ValueError:
+                continue
+            if entidad.get("nombre") != nombre:
+                continue
+            if provincia and (entidad.get("provincia") or {}).get("nombre") != provincia:
+                continue
+            return entidad
+    raise ValueError(f"No se encontró {nombre} en {url}")
 
-    provincias = json.loads(fetch("https://apis.datos.gob.ar/georef/api/v2.0/provincias.geojson"))
-    santa_fe = [f for f in provincias["features"] if f["properties"].get("nombre") == "Santa Fe"]
-    save_json(BASE / "data/santa_fe.geojson", {"type": "FeatureCollection", "features": santa_fe})
+
+def feature_de(entidad):
+    props = {k: v for k, v in entidad.items() if k != "geometria"}
+    return {"type": "Feature", "properties": props, "geometry": entidad["geometria"]}
+
+
+def main():
+    go = entidad_de_ndjson(
+        "https://apis.datos.gob.ar/georef/api/v2.0/departamentos.ndjson",
+        "General Obligado", "Santa Fe")
+    save_json(BASE / "data/general_obligado.geojson", {"type": "FeatureCollection", "features": [feature_de(go)]})
+
+    sf = entidad_de_ndjson(
+        "https://apis.datos.gob.ar/georef/api/v2.0/provincias.ndjson", "Santa Fe")
+    save_json(BASE / "data/santa_fe.geojson", {"type": "FeatureCollection", "features": [feature_de(sf)]})
 
     for relative, url in LIBS.items():
         path = BASE / relative

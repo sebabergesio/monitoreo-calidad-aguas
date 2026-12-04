@@ -101,6 +101,6 @@ Leaflet 1.9.4, PapaParse 5.4.1, SheetJS 0.18.5, qrcodejs 1.0.0 y Chart.js 4.4.1.
 ## Limitaciones conocidas
 
 - La capa base del mapa necesita internet (OSM).
-- Las geometrías de Georef están simplificadas; alcanzan para visualización, no para cálculos de superficie.
+- Las geometrías se descargan completas desde el NDJSON de Georef (IGN), no la versión simplificada del GeoJSON: 4106 puntos para General Obligado y 6305 para Santa Fe. Igualmente, los límites del IGN pueden diferir levemente de los que dibuja OpenStreetMap (fuentes y fechas distintas); para cálculos de superficie se recomienda usar la geometría oficial directamente.
 - Las muestras anteriores a la creación del formulario de Kobo no tienen registro de campo: solo se muestra su bloque de laboratorio.
 - Si el laboratorio cambia el orden de las columnas `Límite`, hay que actualizar `ORDEN_LIMITES` en `js/app.js`.
