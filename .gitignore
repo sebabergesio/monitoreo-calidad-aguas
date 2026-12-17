@@ -1,6 +1,7 @@
 # Datos de muestras: no se publican en el repositorio
 data/muestras_kobo.xlsx
 data/muestras_laboratorio.xlsx
+data/raw/
 
 # Archivos temporales de Python
 __pycache__/

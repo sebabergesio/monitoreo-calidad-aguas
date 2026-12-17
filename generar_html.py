@@ -12,6 +12,7 @@ Uso:
 import argparse
 import html
 import re
+import unicodedata
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -37,6 +38,12 @@ SIMBOLOS = list(CATALOGO)
 
 def esc(v):
     return html.escape(str(v if v is not None else "—"), quote=True)
+
+
+def norm(v):
+    """Quita tildes para comparar encabezados ('Límite' -> 'limite')."""
+    s = unicodedata.normalize("NFD", str(v if v is not None else ""))
+    return "".join(c for c in s if not unicodedata.combining(c)).lower().strip()
 
 
 def anio_de(texto):
@@ -154,10 +161,10 @@ def leer_laboratorio(rutas, limites_globales):
         i_limites = []
         i_anio = None
         for i, h in enumerate(cab):
-            hn = h.lower()
+            hn = norm(h)
             if hn == "limite":
                 i_limites.append(i)
-            if hn in ("año", "anio", "ano"):
+            if hn in ("ano", "anio"):
                 i_anio = i
             for s in SIMBOLOS:
                 if hn == f"{s.lower()} (ppm)":
@@ -214,7 +221,13 @@ def resolver_pendientes(medidas, pendientes, campos):
             del pendientes[codigo]
 
 
-def fila_resultado(s, valor, limite):
+def fila_resultado(s, valor, limite, medido=True):
+    if not medido:
+        return (
+            f'<tr class="sindatos"><td><strong>{esc(s)}</strong></td>'
+            f'<td>—</td><td>{esc(limite if limite is not None else "—")}</td>'
+            f'<td>{esc(CATALOGO[s][1])}</td><td>Sin datos de laboratorio</td></tr>'
+        )
     if valor is None:
         estado, cls = "No detectado (ND)", "nd"
     elif limite is not None and valor > limite:
@@ -237,10 +250,14 @@ def pagina(campo, lab):
     anio_txt = anio if anio is not None else "—"
     limites = lab["limites"]
     datos = lab["datos"]
-    filas = "\n".join(fila_resultado(s, datos.get(s), limites.get(s)) for s in SIMBOLOS)
+    filas = "\n".join(fila_resultado(s, datos.get(s), limites.get(s), s in datos) for s in SIMBOLOS)
     excesos = [s for s in SIMBOLOS if datos.get(s) is not None and limites.get(s) is not None and datos[s] > limites[s]]
-    estado = "Supera límite" if excesos else ("Dentro de límites" if datos else "Sin datos de laboratorio")
-    cls = "excede" if excesos else "ok"
+    if excesos:
+        estado, cls = "Supera límite", "excede"
+    elif datos:
+        estado, cls = "Dentro de límites", "ok"
+    else:
+        estado, cls = "Sin datos de laboratorio", "sinlab"
     badge = " · basural/RSU" if campo["basural"] else ""
     fotos = fotos_de(codigo, campo)
     galeria = ""
@@ -273,6 +290,7 @@ body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#
 .nav a:hover{{background:rgba(255,255,255,.12);color:#fff}}
 .badge{{display:inline-block;padding:4px 11px;border-radius:20px;font-size:.74rem;font-weight:700;vertical-align:middle}}
 .badge.excede{{background:#fee2e2;color:#b91c1c}} .badge.ok{{background:#dcfce7;color:#15803d}}
+.badge.sinlab{{background:#e2e8f0;color:#475569}}
 main{{max-width:980px;margin:0 auto;padding:22px}}
 h2{{font-size:1.05rem;margin:0 0 14px;color:#0b1f3a;display:flex;align-items:center;gap:.5rem}}
 .card{{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px 22px;margin-bottom:18px;box-shadow:0 2px 10px rgba(15,23,42,.05)}}

@@ -1,120 +1,201 @@
-"""Genera el archivo de campo de ejemplo a partir de la plantilla de Kobo.
+"""Normaliza los Excel reales de KoboToolbox y laboratorio.
 
-Toma:
-- plantilla: Monitoreo_de_calidad_de_aguas...xlsx (export de Kobo con 1 fila de prueba)
-- laboratorio: data/muestras_laboratorio.xlsx (salida de la máquina: etiqueta + concentraciones + límites)
-- metadata de campo: diccionario METADATOS (la máquina no entrega localidad/fecha/observaciones)
-- GPS aproximado: diccionario COORDS (estimado del mapa de la JIT)
+Entradas (por defecto en data/raw/):
+- "Datos Muestras - COMPAÑERO.xlsx": campaña 2025. Hoja de campo + hoja
+  "Datos completos compañero" con los resultados de laboratorio y la columna
+  "Código de muestra (mío)" que mapea las etiquetas A–R con el código de Kobo.
+- "Datos Muestras - MIO.xlsx": campaña 2026 (muestreos de diciembre).
 
-Produce: data/muestras_kobo.xlsx con 18 filas y sin el registro de prueba.
+Salidas:
+- data/muestras_kobo.xlsx   (ambos años, con columna Año)
+- data/muestras_laboratorio.xlsx (resultados 2025 por código de Kobo, con Año)
+
+Uso:
+    python generar_kobo.py
+    python generar_kobo.py --companero ruta.xlsx --mio ruta.xlsx
 """
+import argparse
+import re
 from datetime import datetime
 from pathlib import Path
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 BASE = Path(__file__).resolve().parent
-PLANTILLA = Path(r"C:\Users\Sebas\Downloads\Monitoreo_de_calidad_de_aguas_-_Registro_de_campo_-_all_versions_-_labels_-_2026-12-02-15-33-13.xlsx")
-LAB = BASE / "data/muestras_laboratorio.xlsx"
-SALIDA = BASE / "data/muestras_kobo.xlsx"
+RAW = BASE / "data" / "raw"
+DATOS = BASE / "data"
 
-# Datos de campo que la máquina NO entrega (se agregaban a mano en el Excel original).
-# Se guardan acá para regenerar el Excel de campo sin depender de esas columnas.
-METADATOS = {
-    "A": ("Reconquista", "2025-09-26", "Profundidad: 18 m"),
-    "B": ("Reconquista", "2025-09-26", "Profundidad: 10 m"),
-    "C": ("Reconquista", "2025-09-26", "Profundidad: 22 m (Flia. Sponton)"),
-    "D": ("Reconquista", "2025-09-26", "Profundidad: 24 m (GIRSU)"),
-    "E": ("Avellaneda", "2025-10-02", "Tratamiento de efluentes (Presencia de tortugas y yacarés)"),
-    "F": ("Avellaneda", "2025-10-02", "Casa de Giménez, Mirta"),
-    "G": ("Avellaneda", "2025-10-02", "Planta de clorificación del municipio"),
-    "H": ("Guadalupe Norte", "2025-11-05", "Establecimiento de Nelva Vónica"),
-    "I": ("Las Garzas", "2025-11-05", "Agua de lluvia estancada"),
-    "J": ("Villa Ocampo", "2025-11-05", "GIRSU"),
-    "K": ("Tacuarendí", "2025-11-05", "Pileta de planta papelera"),
-    "L": ("Tacuarendí", "2025-11-05", "A pasos de la papelera (No se sabe si es potable)"),
-    "M": ("San Antonio", "2025-11-05", "A 200 m de un basural"),
-    "N": ("Las Toscas", "2025-11-05", "Molino al lado de un basural"),
-    "O": ("Reconquista", "2026-02-02", "Profundidad: 26 m (Calle 20 5200)"),
-    "P": ("Reconquista", "2026-02-02", "Profundidad: 12,5 m (Calle 20 5100)"),
-    "Q": ("Malabrigo", "2026-02-02", "Profundidad: 26 m (Zona rural, Colonia Ella)"),
-    "R": ("Reconquista", "2026-02-02", "Profundidad: 25 m (B° Las Lilas, casa de Cintia Ramel)"),
-}
+CABECERA_KOBO = [
+    "Código de muestra", "Subcódigo (generado automáticamente)", "Fecha y hora de muestreo",
+    "Localidad / punto de muestreo", "Coordenadas GPS del punto de muestreo",
+    "Responsable del muestreo", "Fotografía del sitio (opcional)",
+    "Fotografía del sitio (opcional)_URL", "Observaciones (opcional)",
+    "contexto", "vinculada_basural", "Año",
+]
+CABECERA_LAB = [
+    "Etiqueta", "Zn (ppm)", "Si (ppm)", "Fe (ppm)", "Cu (ppm)", "Ni (ppm)", "K (ppm)",
+    "Mg (ppm)", "Mn (ppm)", "Cr (ppm)", "Al (ppm)", "Ca (ppm)", "Na (ppm)", "P (ppm)",
+    " Cd (ppm)", "Co (ppm)", "Pb (ppm)",
+    *["Límite"] * 11, "Año",
+]
 
-COORDS = {
-    1: ("-29.150", "-59.650"), 2: ("-29.142", "-59.648"),
-    3: ("-29.146", "-59.640"), 4: ("-29.138", "-59.645"),
-    5: ("-29.120", "-59.660"), 6: ("-29.114", "-59.656"),
-    7: ("-29.110", "-59.650"), 8: ("-28.945", "-59.564"),
-    9: ("-28.847", "-59.500"), 10: ("-28.487", "-59.355"),
-    11: ("-28.418", "-59.257"), 12: ("-28.415", "-59.250"),
-    13: ("-28.384", "-59.264"), 14: ("-28.355", "-59.259"),
-    15: ("-29.155", "-59.655"), 16: ("-29.130", "-59.637"),
-    17: ("-29.349", "-59.970"), 18: ("-29.160", "-59.630"),
-}
 
-CONTEXTO = {
-    "A": "Pozo", "B": "Pozo", "C": "Pozo", "D": "Basural / RSU",
-    "E": "Residual", "F": "Pozo", "G": "Pozo", "H": "Pozo",
-    "I": "Basural / RSU", "J": "Basural / RSU", "K": "Industrial",
-    "L": "Industrial", "M": "Basural / RSU", "N": "Basural / RSU",
-    "O": "Pozo", "P": "Pozo", "Q": "Pozo", "R": "Pozo",
-}
+def texto(v):
+    return "" if v is None else str(v).strip()
+
+
+def fecha_iso(v):
+    """Normaliza fechas de Kobo (datetime o 'dd/mm/aaaa - h:mm:ss') a ISO."""
+    if isinstance(v, datetime):
+        return v.strftime("%Y-%m-%dT%H:%M")
+    s = texto(v)
+    if not s:
+        return ""
+    m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})\s*-\s*(\d{1,2}):(\d{2})", s)
+    if m:
+        d, mo, a, h, mi = map(int, m.groups())
+        return f"{a:04d}-{mo:02d}-{d:02d}T{h:02d}:{mi:02d}"
+    try:
+        return datetime.fromisoformat(s).strftime("%Y-%m-%dT%H:%M")
+    except ValueError:
+        return s
+
+
+def contexto_de(tipo_fuente, observaciones):
+    """Contexto y marca de basural/RSU a partir del tipo de fuente y observaciones."""
+    tf = texto(tipo_fuente).lower()
+    obs = texto(observaciones).lower()
+    if "basural" in tf or "basural" in obs or "girsu" in obs or "papelera" in obs:
+        return "Basural / RSU", "Si"
+    if "residual" in tf or "efluente" in obs:
+        return "Residual", "No"
+    if "industrial" in tf or "industrial" in obs or "reciclaje" in obs or "clorific" in obs:
+        return "Industrial", "No"
+    if "domiciliaria" in tf:
+        return "Domiciliaria", "No"
+    if "pozo" in tf or "pozo" in obs or "canilla" in obs:
+        return "Pozo", "No"
+    return tf.capitalize() or "Pozo", "No"
+
+
+def hoja_de(wb, fragmento):
+    """Busca una hoja por fragmento de nombre, sin depender de tildes."""
+    for ws in wb.worksheets:
+        if fragmento.lower() in ws.title.lower():
+            return ws
+    return None
+
+
+def filas_objetos(ws, anio=None):
+    filas = list(ws.iter_rows(values_only=True))
+    cab = [texto(c) for c in filas[0]]
+    for fila in filas[1:]:
+        if not fila or all(v is None for v in fila):
+            continue
+        d = dict(zip(cab, fila))
+        if anio is not None:
+            d["Año"] = anio
+        yield d
+
+
+def importar(ruta_companero, ruta_mio):
+    wb_comp = load_workbook(ruta_companero, data_only=True)
+    ws_campo = wb_comp.worksheets[0]
+    ws_lab = hoja_de(wb_comp, "completo")
+    if ws_lab is None:
+        raise ValueError("No se encontró la hoja 'Datos completos compañero'")
+
+    # Etiqueta A–R -> código real de Kobo (columna "Código de muestra (mío)").
+    mapping = {}
+    tipos = {}
+    for fila in filas_objetos(ws_lab):
+        etiqueta = texto(fila.get("Etiqueta"))
+        codigo = texto(fila.get("Código de muestra (mío)"))
+        if etiqueta and codigo.isdigit():
+            mapping[etiqueta] = int(codigo)
+        if etiqueta:
+            tipos[etiqueta] = fila.get("Tipo de Fuente") or ""
+
+    campo = []
+
+    def agregar_campo(fila, anio, tipo_fuente=""):
+        codigo = texto(fila.get("Código de muestra"))
+        if not codigo:
+            return
+        obs = texto(fila.get("Observaciones (opcional)"))
+        contexto, basural = contexto_de(tipo_fuente, obs)
+        campo.append([
+            codigo,
+            texto(fila.get("Subcódigo (generado automáticamente)")),
+            fecha_iso(fila.get("Fecha y hora de muestreo")),
+            texto(fila.get("Localidad / punto de muestreo")),
+            texto(fila.get("Coordenadas GPS del punto de muestreo")),
+            texto(fila.get("Responsable del muestreo")),
+            texto(fila.get("Fotografía del sitio (opcional)")),
+            texto(fila.get("Fotografía del sitio (opcional)_URL")),
+            obs, contexto, basural, anio,
+        ])
+
+    # Compañero = 2025 (según indicó el usuario).
+    for fila in filas_objetos(ws_campo):
+        sub = texto(fila.get("Subcódigo (generado automáticamente)"))
+        agregar_campo(fila, 2025, tipos.get(sub, ""))
+
+    # Míos = 2026 (muestreos de diciembre).
+    wb_mio = load_workbook(ruta_mio, data_only=True)
+    for fila in filas_objetos(wb_mio.worksheets[0]):
+        agregar_campo(fila, 2026)
+
+    # Laboratorio 2025: una fila por etiqueta con código de Kobo conocido.
+    # Las 11 columnas "Límite" se leen por posición (el dict por nombre
+    # sobrescribiría las repetidas).
+    lab = []
+    cab_lab = [texto(c) for c in next(ws_lab.iter_rows(values_only=True))]
+    i_codigo = next(i for i, h in enumerate(cab_lab) if "Código de muestra" in h and "mío" in h.lower())
+    for fila in ws_lab.iter_rows(min_row=2, values_only=True):
+        if not fila or all(v is None for v in fila):
+            continue
+        codigo = texto(fila[i_codigo])
+        if not codigo.isdigit():
+            continue  # I, O, P, Q no tienen código de Kobo
+        # En la hoja combinada: 0=Etiqueta, 1-4=metadatos, 5-20=concentraciones,
+        # 21-31=los 11 límites, 32=código de Kobo.
+        lab.append([int(codigo), *fila[5:32], 2025])
+
+    DATOS.mkdir(exist_ok=True)
+    wb_out = Workbook()
+    ws = wb_out.active
+    ws.title = "Campo"
+    ws.append(CABECERA_KOBO)
+    for fila in campo:
+        ws.append(fila)
+    wb_out.save(DATOS / "muestras_kobo.xlsx")
+
+    wb_out = Workbook()
+    ws = wb_out.active
+    ws.title = "Laboratorio"
+    ws.append(CABECERA_LAB)
+    for fila in lab:
+        ws.append(fila)
+    wb_out.save(DATOS / "muestras_laboratorio.xlsx")
+
+    anios = {}
+    for fila in campo:
+        anios[fila[-1]] = anios.get(fila[-1], 0) + 1
+    print(f"Kobo: {len(campo)} registros {anios}")
+    print(f"Laboratorio: {len(lab)} muestras (2025)")
+    sin_codigo = [texto(f.get('Etiqueta')) for f in filas_objetos(ws_lab)
+                  if texto(f.get('Etiqueta')) and texto(f.get('Etiqueta')) not in mapping]
+    if sin_codigo:
+        print(f"Sin código de Kobo (se omiten): {', '.join(sin_codigo)}")
 
 
 def main():
-    ws_lab = load_workbook(LAB, data_only=True)["Hoja1"]
-    filas_lab = list(ws_lab.iter_rows(min_row=2, max_row=19, values_only=True))
-
-    wb = load_workbook(PLANTILLA)
-    ws = wb.active
-    cabeceras = [c.value for c in ws[1]]
-    ws.delete_rows(2, ws.max_row)
-
-    indices = {str(nombre).strip(): i for i, nombre in enumerate(cabeceras)}
-
-    def poner(fila, etiqueta, valor):
-        i = indices.get(etiqueta)
-        if i is not None:
-            fila[i] = valor
-
-    for n, fila_lab in enumerate(filas_lab, start=1):
-        et = str(fila_lab[0]).strip()
-        codigo = n
-        localidad, fecha_txt, observaciones = METADATOS[et]
-        lat, lon = COORDS[codigo]
-        alt, prec = "0", "20"
-        fecha = datetime.strptime(fecha_txt, "%Y-%m-%d")
-        geo = f"{lat} {lon} {alt} {prec}"
-        contexto = CONTEXTO[et]
-
-        fila = [None] * len(cabeceras)
-        poner(fila, "start-geopoint", geo)
-        poner(fila, "_start-geopoint_latitude", lat)
-        poner(fila, "_start-geopoint_longitude", lon)
-        poner(fila, "_start-geopoint_altitude", alt)
-        poner(fila, "_start-geopoint_precision", prec)
-        poner(fila, "Código de muestra", codigo)
-        poner(fila, "Subcódigo (generado automáticamente)", "M-" + fecha.strftime("%d%m%y") + "-1200")
-        poner(fila, "Fecha y hora de muestreo", fecha_txt)
-        poner(fila, "Localidad / punto de muestreo", localidad)
-        poner(fila, "Coordenadas GPS del punto de muestreo", geo)
-        poner(fila, "_Coordenadas GPS del punto de muestreo_latitude", lat)
-        poner(fila, "_Coordenadas GPS del punto de muestreo_longitude", lon)
-        poner(fila, "_Coordenadas GPS del punto de muestreo_altitude", alt)
-        poner(fila, "_Coordenadas GPS del punto de muestreo_precision", prec)
-        poner(fila, "Responsable del muestreo", "Equipo de investigacion")
-        poner(fila, "Observaciones (opcional)", observaciones)
-        poner(fila, "Confirmo que los datos de campo registrados son correctos y completos.", "OK")
-        poner(fila, "_index", codigo)
-
-        fila += [contexto, "Si" if contexto == "Basural / RSU" else "No"]
-        ws.append(fila)
-
-    ws.cell(1, len(cabeceras) + 1, "contexto")
-    ws.cell(1, len(cabeceras) + 2, "vinculada_basural")
-    wb.save(SALIDA)
-    print(f"{SALIDA.name}: {len(filas_lab)} muestras, {ws.max_column} columnas")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--companero", default=str(RAW / "Datos Muestras - COMPAÑERO.xlsx"))
+    parser.add_argument("--mio", default=str(RAW / "Datos Muestras - MIO.xlsx"))
+    args = parser.parse_args()
+    importar(Path(args.companero), Path(args.mio))
 
 
 if __name__ == "__main__":

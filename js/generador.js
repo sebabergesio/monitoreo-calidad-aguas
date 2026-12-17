@@ -351,6 +351,9 @@ function hacerQR(texto, size, fg, bg, nivel) {
 }
 
 function filaResultado(m, s) {
+  if (!(s in m.datos)) {
+    return `<tr class="sindatos"><td><strong>${s}</strong></td><td>—</td><td>${esc(m.limites[s] == null ? '—' : m.limites[s])}</td><td>${esc(CATALOGO[s][1])}</td><td>Sin datos de laboratorio</td></tr>`;
+  }
   const v = m.datos[s];
   const lim = m.limites[s];
   let estado = 'Sin límite de referencia', cls = 'sinlimite';
@@ -361,8 +364,9 @@ function filaResultado(m, s) {
 }
 
 function fichaHTML(m) {
-  const estado = m.excesos.length ? 'Supera límite' : 'Dentro de límites';
-  const cls = m.excesos.length ? 'excede' : 'ok';
+  const sinLab = !Object.keys(m.datos).length;
+  const estado = sinLab ? 'Sin datos de laboratorio' : (m.excesos.length ? 'Supera límite' : 'Dentro de límites');
+  const cls = sinLab ? 'sinlab' : (m.excesos.length ? 'excede' : 'ok');
   const anioTxt = m.anio == null ? '—' : m.anio;
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Muestra ${m.codigo} · ${esc(anioTxt)} | Monitoreo de calidad de aguas</title>
@@ -380,6 +384,7 @@ table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{padding:8px 10p
 th{background:#f1f5f9;font-size:.72rem;text-transform:uppercase;color:#475569}tbody tr:hover{background:#f8fbff}tr.excede td:last-child{color:#b91c1c;font-weight:600}
 tr.ok td:last-child{color:#15803d}.badge{padding:4px 11px;border-radius:20px;font-size:.74rem;font-weight:700}
 .badge.excede{background:#fee2e2;color:#b91c1c}.badge.ok{background:#dcfce7;color:#15803d}
+.badge.sinlab{background:#e2e8f0;color:#475569}
 #map{height:360px;border-radius:10px;border:1px solid #e2e8f0}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .fotos a{display:block;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;background:#f1f5f9}
