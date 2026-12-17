@@ -18,6 +18,7 @@
     </div>
     <div class="topbar-actions">
       <a href="index.html" class="btn btn-secondary">← Inicio</a>
+      <button type="button" id="btn-limpiar" class="btn btn-secondary">Limpiar cargados</button>
       <button type="button" id="btn-exportar" class="btn btn-secondary">Descargar datos unificados (CSV)</button>
       <button type="button" id="btn-imprimir-qr" class="btn btn-primary">Imprimir etiquetas QR</button>
     </div>
@@ -29,16 +30,17 @@
         <h2><span class="num">1</span> Cargar archivos</h2>
         <span class="section-note">Todo el procesamiento ocurre en tu navegador; no se sube nada a internet.</span>
       </div>
+      <p class="hint"><strong>Varios años a la vez:</strong> podés seleccionar varios archivos en cada selector. El año se toma del <strong>nombre del archivo</strong> (ej. <code>kobo_2025.xlsx</code>, <code>laboratorio_2026.xlsx</code>); si no está, se usa la columna <code>Año</code> o la fecha de muestreo. El mismo número de muestra en años distintos es <strong>el mismo sitio</strong> en campañas distintas.</p>
       <div class="grid-2">
         <div class="card">
-          <label for="file-kobo"><strong>Exportación de KoboToolbox (CSV)</strong></label>
-          <input type="file" id="file-kobo" accept=".csv,.xlsx,.xls,text/csv">
-          <p class="hint">CSV o XLSX de Kobo. Debe incluir <code>codigo_muestra</code> y <code>coordenadas_gps</code> (o sus etiquetas en español). Se usan también localidad, fecha, responsable, foto y observaciones.</p>
+          <label for="file-kobo"><strong>Exportación de KoboToolbox (CSV/XLSX)</strong></label>
+          <input type="file" id="file-kobo" accept=".csv,.xlsx,.xls,text/csv" multiple>
+          <p class="hint">Uno o varios CSV/XLSX de Kobo. Deben incluir <code>codigo_muestra</code> y <code>coordenadas_gps</code> (o sus etiquetas en español). Se usan también localidad, fecha, responsable, foto y observaciones.</p>
         </div>
         <div class="card">
-          <label for="file-lab"><strong>Planilla de laboratorio (.xlsx o .csv)</strong></label>
-          <input type="file" id="file-lab" accept=".xlsx,.xls,.csv">
-          <p class="hint">Columnas de concentración en ppm (<code>Zn (ppm)</code>, ...) y las 11 columnas <code>Límite</code>. El código se toma de <code>Etiqueta</code> (A&ndash;R se convierte a 1&ndash;18).</p>
+          <label for="file-lab"><strong>Planillas de laboratorio (.xlsx o .csv)</strong></label>
+          <input type="file" id="file-lab" accept=".xlsx,.xls,.csv" multiple>
+          <p class="hint">Una o varias planillas. Columnas de concentración en ppm (<code>Zn (ppm)</code>, ...) y las 11 columnas <code>Límite</code>. El código se toma de <code>Etiqueta</code> (A&ndash;R se convierte a 1&ndash;18). Pone el año en el nombre de cada archivo.</p>
         </div>
       </div>
       <div class="plantillas">
@@ -56,8 +58,8 @@
           <div class="btn-row">
             <button type="button" id="btn-plantilla-unica" class="btn btn-primary">Descargar plantilla única + QR</button>
           </div>
-          <label for="file-unico" style="margin-top:8px"><strong>Cargar plantilla única</strong></label>
-          <input type="file" id="file-unico" accept=".xlsx,.xls">
+          <label for="file-unico" style="margin-top:8px"><strong>Cargar plantilla(s) única(s)</strong></label>
+          <input type="file" id="file-unico" accept=".xlsx,.xls" multiple>
         </div>
       </div>
       <div id="estado" class="estado">Sin muestras cargadas. Cargá la exportación de KoboToolbox y la planilla de laboratorio para empezar.</div>
@@ -110,14 +112,14 @@
 
     <section class="panel" id="muestras">
       <div class="section-head"><h2><span class="num">5</span> Muestras y códigos QR</h2></div>
-      <p class="hint">Cada QR abre la <strong>ficha individual de la muestra</strong> (<code>muestras/N.html</code>) con los mismos valores del cuadro del mapa. El número entero sigue impreso en la etiqueta para cargarlo en KoboToolbox y en el laboratorio.</p>
-      <p class="hint">La dirección de las fichas se detecta automáticamente desde la página donde estés parado (GitHub Pages, localhost o cualquier dominio). No hay que configurar nada.</p>
+      <p class="hint">Cada QR abre la <strong>ficha de ese sitio en ese año</strong> (<code>muestras/A&Ntilde;O/N.html</code>): el número identifica el punto de muestreo y el año, la campaña. Así el sitio 1 de 2025 y el de 2026 son fichas distintas.</p>
+      <p class="hint">La dirección de las fichas se detecta automáticamente desde la página donde estés parado (GitHub Pages, localhost o cualquier dominio). Si cargás la plantilla única, se usan las URL guardadas en ella.</p>
       <div class="table-wrap">
         <table id="tabla-muestras">
           <thead>
-            <tr><th>Código</th><th>Etiqueta lab.</th><th>Localidad</th><th>Contexto</th><th>Fecha y hora</th><th>Responsable</th><th>Ubicación</th><th>Estado</th><th>QR</th><th></th></tr>
+            <tr><th>Año</th><th>Sitio</th><th>Etiqueta lab.</th><th>Localidad</th><th>Contexto</th><th>Fecha y hora</th><th>Responsable</th><th>Ubicación</th><th>Estado</th><th>QR</th><th></th></tr>
           </thead>
-          <tbody><tr><td colspan="10" class="muted">Sin datos cargados.</td></tr></tbody>
+          <tbody><tr><td colspan="11" class="muted">Sin datos cargados.</td></tr></tbody>
         </table>
       </div>
     </section>

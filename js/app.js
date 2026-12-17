@@ -1,6 +1,7 @@
 /* Monitoreo de calidad de aguas - web de cruce, mapa, gráficos y QR.
  * Todo corre en el navegador. No hay backend ni envío de datos a servidores.
- */
+ * Varios archivos por selector: el año se toma del nombre del archivo y el
+ * código de muestra identifica el SITIO (se repite entre campañas). */
 
 /* Catálogo de parámetros (cerrado con la directora del proyecto).
  * Fuente: informe JIT + planilla de laboratorio. */
@@ -29,30 +30,37 @@ const ORDEN_LIMITES = ['Zn', 'Fe', 'Mn', 'Cu', 'Al', 'Mg', 'Ca', 'Na', 'Cr', 'Cd
 /* Normalización de símbolos: "zn" -> "Zn", "K" -> "K". */
 const SIMBOLOS = Object.fromEntries(Object.keys(CATALOGO).map((s) => [s.toUpperCase(), s]));
 
-/* Plantillas descargables: encabezados exactos + una fila de ejemplo. */
+/* Plantillas descargables: encabezados exactos + una fila de ejemplo.
+ * La columna Año permite fijar el año por fila; si falta, se toma del nombre
+ * del archivo y, en Kobo, de la fecha de muestreo. */
 const CABECERA_KOBO = [
   'Código de muestra', 'Subcódigo (generado automáticamente)', 'Fecha y hora de muestreo',
   'Localidad / punto de muestreo', 'Coordenadas GPS del punto de muestreo',
   'Responsable del muestreo', 'contexto', 'vinculada_basural',
-  'Fotografía del sitio (opcional)', 'Fotografía del sitio (opcional)_URL', 'Observaciones (opcional)'
+  'Fotografía del sitio (opcional)', 'Fotografía del sitio (opcional)_URL', 'Observaciones (opcional)', 'Año'
 ];
 const EJEMPLO_KOBO = [
   '1', 'M-260925-1200', '2025-09-26', 'Reconquista', '-29.150 -59.650 0 20',
-  'Equipo de campo', 'Pozo', 'No', '', '', 'Profundidad: 18 m'
+  'Equipo de campo', 'Pozo', 'No', '', '', 'Profundidad: 18 m', '2025'
 ];
-const CABECERA_LAB = ['Etiqueta', ...Object.keys(CATALOGO).map((s) => `${s} (ppm)`), ...ORDEN_LIMITES.map(() => 'Límite')];
+const CABECERA_LAB = ['Etiqueta', ...Object.keys(CATALOGO).map((s) => `${s} (ppm)`), ...ORDEN_LIMITES.map(() => 'Límite'), 'Año'];
 const EJEMPLO_LAB = [
-  'A', ...Object.keys(CATALOGO).map((s) => (s === 'Co' ? 'ND' : '0.00')),
-  ...ORDEN_LIMITES.map((s) => (CATALOGO[s].limite == null ? '' : String(CATALOGO[s].limite)))
+  'A',
+  ...Object.keys(CATALOGO).map((s) => (s === 'Co' ? 'ND' : '0.00')),
+  ...ORDEN_LIMITES.map((s) => (CATALOGO[s].limite == null ? '' : String(CATALOGO[s].limite))),
+  '2025'
 ];
 
 const state = {
-  kobo: [],
-  lab: {},            // codigo -> { simbolo: {valor, nd} }
-  etiquetas: {},      // codigo -> texto original de la columna Etiqueta (A, B, ...)
-  limites: {},        // simbolo -> número (tomado de la planilla)
-  muestras: [],       // filas ya cruzadas
-  qrUrls: {},         // codigo -> URL fija leída de la plantilla única
+  kobo: [],            // filas de campo, cada una con _anio
+  lab: {},             // anio -> codigo -> { simbolo: {valor, nd} }
+  etiquetas: {},       // anio -> codigo -> texto original de la columna Etiqueta
+  limites: {},         // simbolo -> número (comunes a todos los años)
+  labPendiente: {},    // códigos de laboratorio cuyo año aún no se resolvió
+  etiquetasPendiente: {},
+  qrUrls: {},          // anio -> codigo -> URL fija leída de la plantilla única
+  archivos: { kobo: new Set(), lab: new Set(), unico: new Set() },
+  muestras: [],        // filas ya cruzadas (una por año y sitio)
   filtroBasural: false,
   mapa: null,
   minimapa: null,
@@ -82,6 +90,36 @@ function fotosDe(...valores) {
   )).map((t) => (/^https?:\/\//i.test(t) ? t : `fotos/${t}`));
 }
 
+/* --------------------------------------------------------------- años */
+
+/* Año de 4 dígitos en un texto (nombre de archivo, fecha o celda). */
+function anioDe(texto) {
+  const m = String(texto == null ? '' : texto).match(/(?:19|20)\d{2}/);
+  return m ? Number(m[0]) : null;
+}
+function anioDeNombre(nombre) { return anioDe(nombre); }
+
+/* Para Kobo: columna Año -> nombre del archivo -> fecha de muestreo. */
+function anioDeFila(row, anioArchivo) {
+  return anioDe(valorColumna(row, ['Año', 'anio', 'ano']))
+    || anioArchivo
+    || anioDeFecha(valorColumna(row, ['fecha_hora_muestreo', 'Fecha y hora de muestreo', 'Fecha']));
+}
+function anioDeFecha(texto) { return anioDe(texto); }
+
+function clave(anio, codigo) { return `${anio == null ? 'sin-anio' : anio}-${codigo}`; }
+function claveArchivo(file) { return `${file.name}|${file.size}|${file.lastModified}`; }
+
+/* Identificador único de archivo para no sumar dos veces el mismo Excel. */
+function archivosNuevos(files, conjunto) {
+  return Array.from(files).filter((file) => {
+    const key = claveArchivo(file);
+    if (conjunto.has(key)) return false;
+    conjunto.add(key);
+    return true;
+  });
+}
+
 /* Solo se usa como punto de partida si la página se abre como archivo local:
  * un QR file:/// no puede escanearse desde el celular. En GitHub Pages o
  * cualquier servidor se detecta la URL real y esta constante no interviene. */
@@ -93,7 +131,7 @@ function iniciar() {
   iniciarMapas();
   enlazarUI();
   cargarGeometrias();
-  ponerEstado('Sin muestras cargadas. Cargá la exportación de KoboToolbox y la planilla de laboratorio para empezar.');
+  ponerEstado('Sin muestras cargadas. Cargá uno o varios Excel de Kobo y de laboratorio (con el año en el nombre).');
 }
 
 /* ------------------------------------------------------------------ mapas */
@@ -157,14 +195,15 @@ function verGeneralObligado() {
 
 function enlazarUI() {
   $('file-kobo').addEventListener('change', (e) => {
-    if (e.target.files[0]) leerKobo(e.target.files[0]);
+    if (e.target.files.length) leerKobo(e.target.files);
   });
   $('file-lab').addEventListener('change', (e) => {
-    if (e.target.files[0]) leerLaboratorio(e.target.files[0]);
+    if (e.target.files.length) leerLaboratorio(e.target.files);
   });
   $('file-unico').addEventListener('change', (e) => {
-    if (e.target.files[0]) leerPlantillaUnica(e.target.files[0]);
+    if (e.target.files.length) leerPlantillaUnica(e.target.files);
   });
+  $('btn-limpiar').addEventListener('click', reiniciar);
   $('btn-plantilla-kobo').addEventListener('click', () => descargarPlantilla('kobo'));
   $('btn-plantilla-lab').addEventListener('click', () => descargarPlantilla('lab'));
   $('btn-plantilla-unica').addEventListener('click', descargarPlantillaUnica);
@@ -180,6 +219,22 @@ function enlazarUI() {
   });
 }
 
+function reiniciar() {
+  state.kobo = [];
+  state.lab = {};
+  state.etiquetas = {};
+  state.limites = {};
+  state.labPendiente = {};
+  state.etiquetasPendiente = {};
+  state.qrUrls = {};
+  state.archivos = { kobo: new Set(), lab: new Set(), unico: new Set() };
+  ['file-kobo', 'file-lab', 'file-unico'].forEach((id) => { $(id).value = ''; });
+  $('filtro-basural').checked = false;
+  state.filtroBasural = false;
+  procesarTodo();
+  ponerEstado('Datos limpiados. Cargá los Excel de los años que quieras cruzar.');
+}
+
 /* Devuelve una hoja por nombre (o la primera si no se indica). */
 function hojaXLSX(wb, nombre) {
   if (!nombre) return wb.Sheets[wb.SheetNames[0]];
@@ -192,12 +247,12 @@ function filasDeHoja(ws) {
     .filter((f) => f && f.some((v) => v != null && String(v).trim() !== ''));
 }
 
-function filasXLSXCrudas(buffer, nombre) {
+function filasXLSX(buffer, nombre) {
   return filasDeHoja(hojaXLSX(XLSX.read(buffer, { type: 'array' }), nombre));
 }
 
 /* Hoja a array de objetos usando la fila 1 como encabezado. */
-function filasXLSX(buffer, nombre) {
+function filasXLSXObjetos(buffer, nombre) {
   const filas = filasDeHoja(hojaXLSX(XLSX.read(buffer, { type: 'array' }), nombre));
   const cabeceras = filas[0].map((h) => String(h == null ? '' : h).trim());
   return filas.slice(1).map((f) => {
@@ -215,40 +270,51 @@ function ponerEstado(mensaje, error = false) {
 
 /* ------------------------------------------------------------- lectura */
 
-async function leerKobo(file) {
-  const nombre = file.name.toLowerCase();
-  if (nombre.endsWith('.xlsx') || nombre.endsWith('.xls')) {
-    state.kobo = filasXLSX(await file.arrayBuffer());
-  } else {
-    state.kobo = await new Promise((resolve, reject) => {
-      Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
-        complete: (res) => resolve(res.data),
-        error: reject
+async function leerKobo(files) {
+  const nuevas = [];
+  for (const file of archivosNuevos(files, state.archivos.kobo)) {
+    const anioArchivo = anioDeNombre(file.name);
+    let filas;
+    if (/\.(xlsx|xls)$/i.test(file.name)) {
+      filas = filasXLSXObjetos(await file.arrayBuffer());
+    } else {
+      filas = await new Promise((resolve, reject) => {
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (res) => resolve(res.data),
+          error: reject
+        });
       });
+    }
+    filas.forEach((r) => {
+      if (!Object.values(r).some((v) => v != null && String(v).trim() !== '')) return;
+      r._anio = anioDeFila(r, anioArchivo);
+      nuevas.push(r);
     });
   }
-  state.kobo = state.kobo.filter((r) => Object.values(r).some((v) => v != null && String(v).trim() !== ''));
-  state.qrUrls = {};
-  ponerEstado(`Kobo: ${state.kobo.length} registro(s) leídos.`);
+  if (!nuevas.length) return;
+  state.kobo = state.kobo.concat(nuevas);
+  resolverAniosPendientes();
+  const años = [...new Set(state.kobo.map((r) => r._anio).filter((a) => a != null))].sort();
+  ponerEstado(`Kobo: ${state.kobo.length} registro(s) de ${state.archivos.kobo.size} archivo(s). Años: ${años.length ? años.join(', ') : 'sin año'}.`);
   procesarTodo();
 }
 
-async function leerLaboratorio(file) {
+async function leerLaboratorio(files) {
   try {
-    const nombre = file.name.toLowerCase();
-    let filas;
-    if (nombre.endsWith('.csv')) {
-      filas = Papa.parse(await file.text(), { skipEmptyLines: true }).data;
-    } else {
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      filas = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: false });
+    for (const file of archivosNuevos(files, state.archivos.lab)) {
+      let filas;
+      if (/\.csv$/i.test(file.name)) {
+        filas = Papa.parse(await file.text(), { skipEmptyLines: true }).data;
+      } else {
+        filas = filasXLSX(await file.arrayBuffer());
+      }
+      procesarFilasLaboratorio(filas, anioDeNombre(file.name));
     }
-    procesarFilasLaboratorio(filas);
-    ponerEstado(`Laboratorio: ${Object.keys(state.lab).length} muestra(s) leídas.`);
+    resolverAniosPendientes();
+    const n = Object.values(state.lab).reduce((a, m) => a + Object.keys(m).length, 0) + Object.keys(state.labPendiente).length;
+    ponerEstado(`Laboratorio: ${n} muestra(s) de ${state.archivos.lab.size} archivo(s).`);
     procesarTodo();
   } catch (err) {
     ponerEstado('No se pudo leer la planilla de laboratorio.', true);
@@ -270,19 +336,19 @@ function descargarPlantilla(tipo) {
   } else {
     descargarLibro([{ titulo: 'Laboratorio', filas: [CABECERA_LAB, EJEMPLO_LAB] }], 'plantilla_laboratorio.xlsx');
   }
-  ponerEstado('Plantilla descargada con encabezados y una fila de ejemplo. Completala y cargala desde los selectores.');
+  ponerEstado('Plantilla descargada con encabezados y una fila de ejemplo. Puede llevar el año en el nombre del archivo o en la columna Año.');
 }
 
 /* Arma las tres hojas a partir de lo que hay cargado, o con el ejemplo si no hay nada. */
 function filasUnificadas() {
-  const campo = [CABECERA_KOBO];
-  const lab = [CABECERA_LAB];
-  const qr = [['codigo_muestra', 'etiqueta', 'localidad', 'url']];
+  const campo = [CABECERA_KOBO.slice()];
+  const lab = [CABECERA_LAB.slice()];
+  const qr = [['codigo_muestra', 'etiqueta', 'localidad', 'url', 'anio']];
 
   if (!state.muestras.length) {
     campo.push(EJEMPLO_KOBO);
     lab.push(EJEMPLO_LAB);
-    qr.push(['1', 'A', 'Reconquista', urlMuestra(1)]);
+    qr.push(['1', 'A', 'Reconquista', urlMuestra(2025, 1), 2025]);
     return { campo, lab, qr };
   }
 
@@ -292,9 +358,9 @@ function filasUnificadas() {
       m.coords ? `${m.coords[0]} ${m.coords[1]} 0 20` : '', m.responsable || '',
       m.contexto || '', m.basural ? 'Si' : 'No',
       m.foto || '', (m.foto || '').startsWith('http') ? m.foto : '',
-      m.observaciones || ''
+      m.observaciones || '', m.anio == null ? '' : m.anio
     ]);
-    const datos = state.lab[m.codigo] || {};
+    const datos = (state.lab[m.anio] || {})[m.codigo] || {};
     lab.push([
       m.codigo,
       ...Object.keys(CATALOGO).map((s) => {
@@ -302,11 +368,12 @@ function filasUnificadas() {
         if (!d) return '';
         return d.nd ? 'ND' : (d.valor == null ? '' : String(d.valor));
       }),
-      ...ORDEN_LIMITES.map((s) => (state.limites[s] == null ? '' : String(state.limites[s])))
+      ...ORDEN_LIMITES.map((s) => (state.limites[s] == null ? '' : String(state.limites[s]))),
+      m.anio == null ? '' : m.anio
     ]);
     qr.push([
-      m.codigo, state.etiquetas[m.codigo] || String.fromCharCode(64 + m.codigo),
-      m.localidad || '', urlMuestra(m.codigo)
+      m.codigo, (state.etiquetas[m.anio] || {})[m.codigo] || String.fromCharCode(64 + m.codigo),
+      m.localidad || '', urlMuestra(m.anio, m.codigo), m.anio == null ? '' : m.anio
     ]);
   });
   return { campo, lab, qr };
@@ -328,29 +395,46 @@ function objetosDeHoja(ws) {
   return filas.slice(1).map((f) => Object.fromEntries(cab.map((h, i) => [h, f[i]])));
 }
 
-async function leerPlantillaUnica(file) {
+async function leerPlantillaUnica(files) {
   try {
-    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
-    const hojaCampo = hojaXLSX(wb, 'Campo');
-    const hojaLab = hojaXLSX(wb, 'Laboratorio');
-    if (!hojaCampo || !hojaLab) {
-      ponerEstado('La plantilla única debe tener las hojas «Campo» y «Laboratorio».', true);
-      return;
-    }
-
-    state.kobo = objetosDeHoja(hojaCampo).filter((r) => Object.values(r).some((v) => v != null && String(v).trim() !== ''));
-    procesarFilasLaboratorio(filasDeHoja(hojaLab));
-
-    state.qrUrls = {};
-    const hojaQr = hojaXLSX(wb, 'QR');
-    if (hojaQr) {
-      filasDeHoja(hojaQr).slice(1).forEach((f) => {
-        const codigo = normalizarCodigo(f[0]);
-        const url = String(f[3] == null ? '' : f[3]).trim();
-        if (codigo !== '' && codigo != null && /^https?:\/\//i.test(url)) state.qrUrls[codigo] = url;
+    for (const file of archivosNuevos(files, state.archivos.unico)) {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const hojaCampo = hojaXLSX(wb, 'Campo');
+      const hojaLab = hojaXLSX(wb, 'Laboratorio');
+      if (!hojaCampo || !hojaLab) {
+        ponerEstado('Cada plantilla única debe tener las hojas «Campo» y «Laboratorio».', true);
+        continue;
+      }
+      const anioArchivo = anioDeNombre(file.name);
+      objetosDeHoja(hojaCampo).forEach((r) => {
+        if (!Object.values(r).some((v) => v != null && String(v).trim() !== '')) return;
+        r._anio = anioDeFila(r, anioArchivo);
+        state.kobo.push(r);
       });
+      procesarFilasLaboratorio(filasDeHoja(hojaLab), anioArchivo);
+
+      const hojaQr = hojaXLSX(wb, 'QR');
+      if (hojaQr) {
+        const filasQr = filasDeHoja(hojaQr);
+        const cab = filasQr[0].map((h) => norm(h));
+        const iCodigo = cab.findIndex((h) => ['codigo_muestra', 'codigodemuestra'].includes(h));
+        const iUrl = cab.findIndex((h) => h === 'url');
+        const iAnio = cab.findIndex((h) => ['ano', 'anio'].includes(h));
+        filasQr.slice(1).forEach((f) => {
+          const codigo = normalizarCodigo(iCodigo >= 0 ? f[iCodigo] : f[0]);
+          const url = String(iUrl >= 0 ? (f[iUrl] == null ? '' : f[iUrl]) : (f[3] == null ? '' : f[3])).trim();
+          const anio = iAnio >= 0 ? anioDe(f[iAnio]) : anioArchivo;
+          if (codigo !== '' && codigo != null && /^https?:\/\//i.test(url) && anio != null) {
+            (state.qrUrls[anio] ||= {})[codigo] = url;
+          }
+        });
+      }
     }
-    ponerEstado(`Plantilla única cargada: ${state.kobo.length} registro(s) de campo, ${Object.keys(state.lab).length} de laboratorio, ${Object.keys(state.qrUrls).length} QR fijos.`);
+    resolverAniosPendientes();
+    const nKobo = state.kobo.length;
+    const nLab = Object.values(state.lab).reduce((a, m) => a + Object.keys(m).length, 0) + Object.keys(state.labPendiente).length;
+    const nQr = Object.values(state.qrUrls).reduce((a, m) => a + Object.keys(m).length, 0);
+    ponerEstado(`Plantilla(s) única(s) cargada(s): ${nKobo} registro(s) de campo, ${nLab} de laboratorio, ${nQr} QR fijos.`);
     procesarTodo();
   } catch (err) {
     ponerEstado('No se pudo leer la plantilla única.', true);
@@ -358,10 +442,13 @@ async function leerPlantillaUnica(file) {
   }
 }
 
-function procesarFilasLaboratorio(filas) {
+/* --------------------------------------------------- laboratorio y años */
+
+function procesarFilasLaboratorio(filas, anioArchivo) {
   if (!filas.length) return;
   const cabeceras = filas[0].map(norm);
-  const iEtiqueta = cabeceras.findIndex((h) => h === 'etiqueta' || h === 'codigo_muestra' || h === 'codigodemuestra');
+  const iEtiqueta = cabeceras.findIndex((h) => ['etiqueta', 'codigo_muestra', 'codigodemuestra'].includes(h));
+  const iAnio = cabeceras.findIndex((h) => ['ano', 'anio'].includes(h));
   const iLimites = cabeceras.map((h, i) => (h === 'limite' ? i : -1)).filter((i) => i >= 0);
 
   const iSimbolos = {};
@@ -371,18 +458,16 @@ function procesarFilasLaboratorio(filas) {
     if (simbolo) iSimbolos[simbolo] = i;
   });
 
-  // Los límites se toman de la propia planilla, en el orden V1:AF1.
+  /* Los límites son comunes a todos los años: se toman del primer archivo
+   * que los traiga y no se sobrescriben. */
   const primeraFila = filas.slice(1).find((f) => f && f.some((v) => v != null)) || filas[0];
-  state.limites = {};
   iLimites.forEach((i, k) => {
     const simbolo = ORDEN_LIMITES[k];
-    if (!simbolo) return;
+    if (!simbolo || state.limites[simbolo] != null) return;
     const valor = parseFloat(String(primeraFila[i]).replace(',', '.'));
     if (!isNaN(valor)) state.limites[simbolo] = valor;
   });
 
-  state.lab = {};
-  state.etiquetas = {};
   filas.slice(1).forEach((fila) => {
     if (!fila || !fila.length) return;
     const codigo = normalizarCodigo(iEtiqueta >= 0 ? fila[iEtiqueta] : fila[0]);
@@ -398,8 +483,36 @@ function procesarFilasLaboratorio(filas) {
         mediciones[simbolo] = { valor: isNaN(valor) ? null : valor, nd: false };
       }
     });
-    state.lab[codigo] = mediciones;
-    state.etiquetas[codigo] = String(iEtiqueta >= 0 ? fila[iEtiqueta] : fila[0]).trim();
+    const etiqueta = String(iEtiqueta >= 0 ? fila[iEtiqueta] : fila[0]).trim();
+    const anio = iAnio >= 0 ? anioDe(fila[iAnio]) : anioArchivo;
+    if (anio == null) {
+      state.labPendiente[codigo] = mediciones;
+      state.etiquetasPendiente[codigo] = etiqueta;
+      return;
+    }
+    (state.lab[anio] ||= {})[codigo] = mediciones;
+    (state.etiquetas[anio] ||= {})[codigo] = etiqueta;
+  });
+}
+
+/* Si el archivo de laboratorio no tenía año en el nombre, se infiere del
+ * código de campo: solo si eseódigo aparece en una única campaña. */
+function resolverAniosPendientes() {
+  if (!Object.keys(state.labPendiente).length) return;
+  const aniosPorCodigo = {};
+  state.kobo.forEach((k) => {
+    const codigo = normalizarCodigo(valorColumna(k, ['codigo_muestra', 'Código de muestra', 'Etiqueta']));
+    if (codigo === '' || k._anio == null) return;
+    (aniosPorCodigo[codigo] ||= new Set()).add(k._anio);
+  });
+  Object.keys(state.labPendiente).forEach((codigo) => {
+    const anios = [...(aniosPorCodigo[codigo] || [])];
+    if (anios.length !== 1) return;
+    const anio = anios[0];
+    (state.lab[anio] ||= {})[codigo] = state.labPendiente[codigo];
+    (state.etiquetas[anio] ||= {})[codigo] = state.etiquetasPendiente[codigo];
+    delete state.labPendiente[codigo];
+    delete state.etiquetasPendiente[codigo];
   });
 }
 
@@ -413,8 +526,8 @@ function normalizarCodigo(valor) {
 
 function valorColumna(row, candidatos) {
   for (const nombre of candidatos) {
-    const clave = Object.keys(row).find((k) => norm(k) === norm(nombre));
-    if (clave !== undefined && row[clave] !== '' && row[clave] != null) return row[clave];
+    const claveCol = Object.keys(row).find((k) => norm(k) === norm(nombre));
+    if (claveCol !== undefined && row[claveCol] !== '' && row[claveCol] != null) return row[claveCol];
   }
   return '';
 }
@@ -439,16 +552,20 @@ function fechaBonita(texto) {
 /* --------------------------------------------------------- procesamiento */
 
 function procesarTodo() {
-  const vistos = {};
+  const vistos = {};          // anio -> Set de códigos
   const duplicados = [];
 
   state.muestras = state.kobo.map((k) => {
+    const anio = k._anio;
     const codigo = normalizarCodigo(valorColumna(k, ['codigo_muestra', 'codigo de muestra', 'Etiqueta']));
-    if (codigo !== '' && vistos[codigo]) duplicados.push(codigo);
-    if (codigo !== '') vistos[codigo] = true;
+    const anioKey = anio == null ? 'sin-anio' : String(anio);
+    if (codigo !== '' && vistos[anioKey] && vistos[anioKey].has(codigo)) {
+      duplicados.push(clave(anio, codigo));
+    }
+    if (codigo !== '') (vistos[anioKey] ||= new Set()).add(codigo);
 
     const coords = parsearCoordenadas(valorColumna(k, ['coordenadas_gps', 'Coordenadas GPS del punto de muestreo', '_geolocation', 'start-geopoint']));
-    const mediciones = state.lab[codigo] || {};
+    const mediciones = (anio != null && state.lab[anio] && state.lab[anio][codigo]) || {};
     const excesos = [];
     let nd = 0;
     let medicionesValidas = 0;
@@ -467,8 +584,7 @@ function procesarTodo() {
     if (Object.keys(mediciones).length) estado = excesos.length ? 'excede' : 'ok';
 
     return {
-      codigo,
-      coords,
+      anio, codigo, clave: clave(anio, codigo), coords,
       localidad: valorColumna(k, ['localidad', 'localidad / punto de muestreo']) || '—',
       fecha: valorColumna(k, ['fecha_hora_muestreo', 'Fecha y hora de muestreo', 'Fecha']),
       responsable: valorColumna(k, ['responsable_muestreo', 'Responsable del muestreo', 'Responsable']) || '—',
@@ -485,10 +601,15 @@ function procesarTodo() {
     };
   }).filter((m) => m.codigo !== '');
 
-  const sinKobo = Object.keys(state.lab).filter((c) => !vistos[c]);
-  const lazy = { duplicados, sinKobo };
+  const sinKobo = [];
+  Object.entries(state.lab).forEach(([anio, muestras]) => {
+    Object.keys(muestras).forEach((codigo) => {
+      const codigoKobo = /^\d+$/.test(String(codigo)) ? Number(codigo) : codigo;
+      if (!vistos[anio] || !vistos[anio].has(codigoKobo)) sinKobo.push(`${anio}-${codigo}`);
+    });
+  });
 
-  renderIndicadores(lazy);
+  renderIndicadores({ duplicados, sinKobo });
   renderTabla();
   renderMarkers();
   dibujarGraficos();
@@ -500,10 +621,12 @@ function renderIndicadores(lazy) {
   const excede = state.muestras.filter((m) => m.estado === 'excede').length;
   const sinLab = state.muestras.filter((m) => m.estado === 'sin-lab').length;
   const sinCoords = state.muestras.filter((m) => !m.coords).length;
+  const sinAnio = state.muestras.filter((m) => m.anio == null).length;
   const nd = state.muestras.reduce((a, m) => a + m.nd, 0);
+  const años = [...new Set(state.muestras.map((m) => m.anio).filter((a) => a != null))].sort();
 
   $('indicadores').innerHTML = `
-    <div class="indicador"><strong>${n}</strong><span>muestras cruzadas</span></div>
+    <div class="indicador"><strong>${n}</strong><span>muestras cruzadas${años.length ? ` (${años.join(', ')})` : ''}</span></div>
     <div class="indicador ${excede ? 'alerta' : 'bien'}"><strong>${excede}</strong><span>con exceso de límite</span></div>
     <div class="indicador"><strong>${sinLab}</strong><span>sin datos de laboratorio</span></div>
     <div class="indicador"><strong>${sinCoords}</strong><span>sin coordenadas válidas</span></div>
@@ -511,13 +634,16 @@ function renderIndicadores(lazy) {
     <div class="indicador"><strong>${state.muestras.filter((m) => m.basural).length}</strong><span>vinculadas a basural / RSU</span></div>`;
 
   const alertas = [];
-  if (lazy.duplicados.length) alertas.push(`Códigos repetidos en Kobo: ${[...new Set(lazy.duplicados)].join(', ')}.`);
+  if (lazy.duplicados.length) alertas.push(`Códigos repetidos dentro de un año: ${[...new Set(lazy.duplicados)].join(', ')}.`);
   if (sinCoords) alertas.push(`${sinCoords} muestra(s) sin coordenadas: no aparecen en el mapa.`);
+  if (sinAnio) alertas.push(`${sinAnio} muestra(s) sin año: no se pudo leer del nombre del archivo ni de la fecha.`);
+  const pendientes = Object.keys(state.labPendiente);
+  if (pendientes.length) alertas.push(`${pendientes.length} código(s) de laboratorio sin año inequívoco: ${pendientes.slice(0, 12).join(', ')}${pendientes.length > 12 ? '…' : ''}. Incluí el año en el nombre del archivo.`);
   if (lazy.sinKobo.length) alertas.push(`Códigos de laboratorio sin registro en Kobo: ${lazy.sinKobo.slice(0, 12).join(', ')}${lazy.sinKobo.length > 12 ? '…' : ''}.`);
-  if (!state.kobo.length || !Object.keys(state.lab).length) alertas.push('Cargá los dos archivos para completar el cruce.');
+  if (!state.kobo.length || !Object.keys(state.lab).length) alertas.push('Cargá los archivos de campo y de laboratorio para completar el cruce.');
 
   $('alertas').innerHTML = alertas.length
-    ? `<ul>${alertas.map((a) => `<li>${a}</li>`).join('')}</ul>`
+    ? `<ul>${alertas.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`
     : '<span class="badge badge-ok">Sin inconsistencias detectadas</span>';
 }
 
@@ -532,46 +658,57 @@ function etiquetaEstado(estado) {
       : '<span class="badge badge-sindatos">Sin laboratorio</span>';
 }
 
-function popupHTML(m) {
-  const filas = Object.keys(CATALOGO)
-    .filter((s) => m.mediciones[s])
-    .map((s) => {
-      const d = m.mediciones[s];
-      const lim = state.limites[s] != null ? state.limites[s] : CATALOGO[s].limite;
-      const valor = d.nd ? 'ND' : (d.valor == null ? '—' : d.valor);
-      const supera = !d.nd && d.valor != null && lim != null && d.valor > lim;
-      return `<tr><td>${s}</td><td class="mono">${valor}</td><td class="mono">${lim == null ? '—' : lim}</td><td>${supera ? '⚠️' : ''}</td></tr>`;
-    }).join('');
-
-  return `<div style="min-width:240px">
-    <strong>Muestra ${m.codigo}</strong> ${etiquetaEstado(m.estado)}
-    <p style="margin:.4rem 0"><b>Etiqueta original (lab):</b> ${state.etiquetas[m.codigo] || '—'}<br>
-    <b>Contexto:</b> ${m.contexto}${m.basural ? ' · basural/RSU' : ''}<br>
-    <b>Localidad:</b> ${m.localidad}<br>
-    <b>Fecha:</b> ${fechaBonita(m.fecha)}<br>
-    <b>Responsable:</b> ${m.responsable}<br>
-    <b>Coordenadas:</b> ${m.coords ? m.coords[0].toFixed(5) + ', ' + m.coords[1].toFixed(5) : '—'}${m.observaciones ? '<br><b>Obs:</b> ' + m.observaciones : ''}</p>
-    ${filas ? `<table style="font-size:.78rem"><thead><tr><th>Parám.</th><th>Valor</th><th>Límite</th><th></th></tr></thead><tbody>${filas}</tbody></table>` : '<p class="muted">Sin datos de laboratorio.</p>'}
-    ${(m.fotos || []).length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">${m.fotos.slice(0, 4).map((src) => `<img src="${escapeHtml(src)}" alt="Foto muestra ${m.codigo}" style="width:74px;height:74px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0" loading="lazy" onerror="this.remove()">`).join('')}</div>` : ''}
+/* Un marcador por sitio (mismo código) con una fila por campaña. */
+function popupGrupo(anios) {
+  const m0 = anios[0];
+  const filas = anios.map((m) => {
+    const detalle = m.excesos.length
+      ? m.excesos.map((e) => `${e.simbolo} ${e.valor}`).join(', ')
+      : (m.estado === 'sin-lab' ? 'Sin laboratorio' : 'Sin excesos');
+    return `<tr><td class="mono">${escapeHtml(String(m.anio == null ? '—' : m.anio))}</td><td>${etiquetaEstado(m.estado)}</td><td>${escapeHtml(detalle)}</td></tr>`;
+  }).join('');
+  const conFoto = anios.find((m) => (m.fotos || []).length);
+  return `<div style="min-width:270px">
+    <strong>Muestra ${escapeHtml(String(m0.codigo))}</strong> · ${anios.length} campaña(s)
+    <p style="margin:.4rem 0"><b>Etiqueta original (lab):</b> ${escapeHtml((state.etiquetas[m0.anio] || {})[m0.codigo] || '—')}<br>
+    <b>Contexto:</b> ${escapeHtml(m0.contexto)}${m0.basural ? ' · basural/RSU' : ''}<br>
+    <b>Localidad:</b> ${escapeHtml(m0.localidad)}<br>
+    <b>Responsable:</b> ${escapeHtml(m0.responsable)}<br>
+    <b>Coordenadas:</b> ${m0.coords ? m0.coords[0].toFixed(5) + ', ' + m0.coords[1].toFixed(5) : '—'}</p>
+    <table style="font-size:.78rem"><thead><tr><th>Año</th><th>Estado</th><th>Excesos</th></tr></thead><tbody>${filas}</tbody></table>
+    ${conFoto ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">${conFoto.fotos.slice(0, 4).map((src) => `<img src="${escapeHtml(src)}" alt="Foto muestra ${escapeHtml(String(m0.codigo))}" style="width:74px;height:74px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0" loading="lazy" onerror="this.remove()">`).join('')}</div>` : ''}
   </div>`;
 }
 
 function renderMarkers() {
   state.capaMuestras.clearLayers();
+  const grupos = new Map();
   state.muestras.filter((m) => !state.filtroBasural || m.basural).forEach((m) => {
     if (!m.coords) return;
-    const marker = L.circleMarker(m.coords, {
-      radius: m.basural ? 9 : 8,
-      color: m.basural ? '#111827' : '#ffffff',
-      weight: m.basural ? 3 : 2,
-      fillColor: colorEstado(m.estado), fillOpacity: 0.92
+    if (!grupos.has(m.codigo)) grupos.set(m.codigo, []);
+    grupos.get(m.codigo).push(m);
+  });
+
+  grupos.forEach((anios, codigo) => {
+    const estado = anios.some((m) => m.estado === 'excede') ? 'excede'
+      : anios.every((m) => m.estado === 'sin-lab') ? 'sin-lab' : 'ok';
+    const basural = anios.some((m) => m.basural);
+    const marker = L.circleMarker(anios[0].coords, {
+      radius: basural ? 9 : 8,
+      color: basural ? '#111827' : '#ffffff',
+      weight: basural ? 3 : 2,
+      fillColor: colorEstado(estado), fillOpacity: 0.92
     });
-    marker.bindPopup(popupHTML(m));
-    marker.bindTooltip(`Muestra ${m.codigo} · ${m.localidad}${m.basural ? ' · basural/RSU' : ''}`, { direction: 'top', offset: [0, -6] });
+    marker.bindPopup(popupGrupo(anios));
+    marker.bindTooltip(`Muestra ${codigo} · ${anios.map((m) => (m.anio == null ? '—' : m.anio)).join(', ')} · ${anios[0].localidad}`, { direction: 'top', offset: [0, -6] });
     marker.on('click', () => {
-      document.querySelectorAll('tr.fila-activa').forEach((tr) => tr.classList.remove('fila-activa'));
-      const fila = document.querySelector(`tr[data-code="${m.codigo}"]`);
-      if (fila) { fila.classList.add('fila-activa'); fila.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      const claves = new Set(anios.map((m) => m.clave));
+      document.querySelectorAll('tr[data-clave]').forEach((tr) => {
+        tr.classList.toggle('fila-activa', claves.has(tr.dataset.clave));
+      });
+      const primera = Array.from(document.querySelectorAll('tr[data-clave]'))
+        .find((tr) => claves.has(tr.dataset.clave));
+      if (primera) primera.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
     state.capaMuestras.addLayer(marker);
   });
@@ -581,45 +718,44 @@ function renderTabla() {
   const tbody = document.querySelector('#tabla-muestras tbody');
   tbody.innerHTML = '';
   if (!state.muestras.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="muted">Sin datos cargados.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="muted">Sin datos cargados.</td></tr>';
     $('print-sheet').innerHTML = '';
     return;
   }
 
   const visibles = state.muestras.filter((m) => !state.filtroBasural || m.basural);
   if (!visibles.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="muted">Ninguna muestra tiene contexto de basural / RSU.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="11" class="muted">Ninguna muestra tiene contexto de basural / RSU.</td></tr>';
     $('print-sheet').innerHTML = '';
     return;
   }
 
   visibles.forEach((m) => {
     const tr = document.createElement('tr');
-    tr.dataset.code = m.codigo;
+    tr.dataset.clave = m.clave;
     tr.innerHTML = `
-      <td class="mono"><strong>${m.codigo}</strong></td>
-      <td class="mono">${state.etiquetas[m.codigo] || '—'}</td>
-      <td>${m.localidad}</td>
-      <td>${m.basural ? '<span class="badge badge-basural">Basural / RSU</span>' : m.contexto}</td>
-      <td>${fechaBonita(m.fecha)}</td>
-      <td>${m.responsable}</td>
+      <td class="mono"><strong>${escapeHtml(m.anio == null ? '—' : m.anio)}</strong></td>
+      <td class="mono"><strong>${escapeHtml(String(m.codigo))}</strong></td>
+      <td class="mono">${escapeHtml((state.etiquetas[m.anio] || {})[m.codigo] || '—')}</td>
+      <td>${escapeHtml(m.localidad)}</td>
+      <td>${m.basural ? '<span class="badge badge-basural">Basural / RSU</span>' : escapeHtml(m.contexto)}</td>
+      <td>${escapeHtml(fechaBonita(m.fecha))}</td>
+      <td>${escapeHtml(m.responsable)}</td>
       <td class="mono">${m.coords ? m.coords[0].toFixed(4) + ', ' + m.coords[1].toFixed(4) : '—'}</td>
       <td>${etiquetaEstado(m.estado)}</td>
-      <td class="qr-cell" data-code="${m.codigo}"></td>
-      <td><button type="button" class="btn btn-secondary btn-qr" data-code="${m.codigo}">Descargar QR</button></td>`;
+      <td class="qr-cell" data-clave="${escapeHtml(m.clave)}"></td>
+      <td><button type="button" class="btn btn-secondary btn-qr" data-clave="${escapeHtml(m.clave)}">Descargar QR</button></td>`;
     tbody.appendChild(tr);
-    colocarQR(tr.querySelector('.qr-cell'), m.codigo);
+    colocarQR(tr.querySelector('.qr-cell'), m.anio, m.codigo);
   });
 
   tbody.querySelectorAll('.btn-qr').forEach((btn) => {
-    btn.addEventListener('click', () => descargarQR(Number(btn.dataset.code)));
+    btn.addEventListener('click', () => descargarQR(btn.dataset.clave));
   });
   renderPrintSheet();
 }
 
-/* Detecta la URL base del sitio desde la propia dirección del navegador.
- * new URL('.', ...) resuelve a la carpeta del documento, así funciona igual en
- * GitHub Pages (.../monitoreo-calidad-aguas/), en localhost y tras un redirect. */
+/* Detecta la URL base del sitio desde la propia dirección del navegador. */
 function detectarBaseURL() {
   try {
     const detectada = new URL('.', document.baseURI || window.location.href).href;
@@ -629,20 +765,23 @@ function detectarBaseURL() {
   }
 }
 
-/* El QR lleva la URL absoluta de la ficha individual de la muestra.
- * Si se cargó la plantilla única, se usa la URL guardada en ella (QR fijo);
- * si no, se deduce de la dirección del navegador. */
-function urlMuestra(codigo) {
-  const guardada = state.qrUrls && state.qrUrls[codigo];
-  return guardada || `${detectarBaseURL().replace(/\/+$/, '')}/muestras/${codigo}.html`;
+/* El QR lleva la URL de la ficha de esa campaña y ese sitio:
+ * muestras/<anio>/<codigo>.html. Si se cargó la plantilla única, se usa la
+ * URL guardada en ella. */
+function urlMuestra(anio, codigo) {
+  const guardada = state.qrUrls[anio] && state.qrUrls[anio][codigo];
+  if (guardada) return guardada;
+  const base = detectarBaseURL().replace(/\/+$/, '');
+  if (anio == null) return `${base}/muestras/${codigo}.html`;
+  return `${base}/muestras/${anio}/${codigo}.html`;
 }
 
-function colocarQR(contenedor, codigo) {
+function colocarQR(contenedor, anio, codigo) {
   if (typeof QRCode === 'undefined') return;
   contenedor.innerHTML = '';
   try {
     new QRCode(contenedor, {
-      text: urlMuestra(codigo), width: 96, height: 96,
+      text: urlMuestra(anio, codigo), width: 96, height: 96,
       colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M
     });
   } catch (err) {
@@ -654,26 +793,29 @@ function colocarQR(contenedor, codigo) {
 function renderPrintSheet() {
   $('print-sheet').innerHTML = `
     <h2>Etiquetas QR &mdash; muestras de campo</h2>
-    <p>Cada etiqueta contiene el número entero de muestra. Pegarla en el frasco y cargar el mismo número en KoboToolbox y en el laboratorio.</p>
+    <p>Cada etiqueta contiene el sitio y el año. Pegarla en el frasco y cargar el mismo número y año en KoboToolbox y en el laboratorio.</p>
     <div class="print-grid">
       ${state.muestras.filter((m) => !state.filtroBasural || m.basural).map((m) => `
         <div class="etiqueta">
-          <div class="qr-print" data-code="${m.codigo}"></div>
-          <strong>${m.codigo}</strong>
-          <small>${m.localidad}${m.basural ? ' · basural/RSU' : ''}</small>
-          <small>muestras/${m.codigo}.html</small>
+          <div class="qr-print" data-clave="${escapeHtml(m.clave)}"></div>
+          <strong>${escapeHtml(String(m.codigo))}</strong>
+          <small>${escapeHtml(m.anio == null ? '—' : m.anio)} · ${escapeHtml(m.localidad)}${m.basural ? ' · basural/RSU' : ''}</small>
+          <small>muestras/${escapeHtml(String(m.anio == null ? '' : m.anio))}/${escapeHtml(String(m.codigo))}.html</small>
         </div>`).join('')}
     </div>`;
-  document.querySelectorAll('.qr-print').forEach((el) => colocarQR(el, el.dataset.code));
+  document.querySelectorAll('.qr-print').forEach((el) => {
+    const m = state.muestras.find((x) => x.clave === el.dataset.clave);
+    if (m) colocarQR(el, m.anio, m.codigo);
+  });
 }
 
-function descargarQR(codigo) {
-  const celda = document.querySelector(`.qr-cell[data-code="${codigo}"]`);
+function descargarQR(claveBuscada) {
+  const celda = document.querySelector(`.qr-cell[data-clave="${claveBuscada}"]`);
   const canvas = celda && celda.querySelector('canvas');
   if (!canvas) return;
   const a = document.createElement('a');
   a.href = canvas.toDataURL('image/png');
-  a.download = `muestra-${codigo}.png`;
+  a.download = `muestra-${claveBuscada}.png`;
   a.click();
 }
 
@@ -703,7 +845,7 @@ function dibujarGraficos() {
 
   if (!state.muestras.length) return;
 
-  const etiquetas = state.muestras.map((m) => m.codigo);
+  const etiquetas = state.muestras.map((m) => `${m.codigo} · ${m.anio == null ? '—' : m.anio}`);
   const valores = state.muestras.map((m) => (m.mediciones[parametro] ? m.mediciones[parametro].valor : null));
   const limite = parametro ? (state.limites[parametro] != null ? state.limites[parametro] : CATALOGO[parametro].limite) : null;
 
@@ -727,7 +869,7 @@ function dibujarGraficos() {
     data: { labels: etiquetas, datasets },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { title: { display: true, text: parametro ? `Concentración de ${parametro} por muestra` : 'Sin parámetros con datos' } },
+      plugins: { title: { display: true, text: parametro ? `Concentración de ${parametro} por muestra y año` : 'Sin parámetros con datos' } },
       scales: { y: { beginAtZero: true } }
     }
   });
@@ -757,7 +899,7 @@ function exportarCSV() {
   const simbolos = Object.keys(CATALOGO).filter((s) =>
     state.muestras.some((m) => m.mediciones[s])
   );
-  const cabecera = ['codigo_muestra', 'etiqueta_laboratorio', 'localidad', 'contexto', 'vinculada_basural', 'fecha_hora', 'responsable', 'latitud', 'longitud', 'estado', ...simbolos, 'limites_usados'];
+  const cabecera = ['anio', 'codigo_muestra', 'etiqueta_laboratorio', 'localidad', 'contexto', 'vinculada_basural', 'fecha_hora', 'responsable', 'latitud', 'longitud', 'estado', ...simbolos, 'limites_usados'];
   const lineas = [cabecera.join(',')];
 
   state.muestras.forEach((m) => {
@@ -768,7 +910,8 @@ function exportarCSV() {
     });
     const limites = Object.entries(state.limites).map(([s, v]) => `${s}:${v}`).join(' ');
     const fila = [
-      m.codigo, state.etiquetas[m.codigo] || '', m.localidad, m.contexto, m.basural ? 'Si' : 'No', m.fecha, m.responsable,
+      m.anio == null ? '' : m.anio, m.codigo, (state.etiquetas[m.anio] || {})[m.codigo] || '', m.localidad, m.contexto,
+      m.basural ? 'Si' : 'No', m.fecha, m.responsable,
       m.coords ? m.coords[0] : '', m.coords ? m.coords[1] : '', m.estado,
       ...vals, `"${limites}"`
     ];

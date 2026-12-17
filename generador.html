@@ -35,16 +35,17 @@
   <main>
     <section class="panel">
       <div class="section-head"><h2><span class="num">1</span> Archivos</h2></div>
+      <p class="hint">Podés seleccionar <strong>varios archivos</strong> en cada selector. El año se toma del <strong>nombre del archivo</strong> (ej. <code>kobo_2025.xlsx</code>, <code>laboratorio_2026.xlsx</code>); si no está, se usa la columna <code>Año</code> o la fecha. El mismo código en años distintos es el mismo sitio en campañas distintas.</p>
       <div class="grid-2">
         <div class="card">
-          <label for="g-file-kobo"><strong>Excel de campo (Kobo)</strong></label>
-          <input type="file" id="g-file-kobo" accept=".xlsx,.xls,.csv">
-          <p class="hint">Por defecto se usa <code>data/muestras_kobo.xlsx</code>.</p>
+          <label for="g-file-kobo"><strong>Excels de campo (Kobo)</strong></label>
+          <input type="file" id="g-file-kobo" accept=".xlsx,.xls,.csv" multiple>
+          <p class="hint">Uno o varios CSV/XLSX de Kobo, con el año en el nombre.</p>
         </div>
         <div class="card">
-          <label for="g-file-lab"><strong>Excel de laboratorio (máquina)</strong></label>
-          <input type="file" id="g-file-lab" accept=".xlsx,.xls,.csv">
-          <p class="hint">Por defecto se usa <code>data/muestras_laboratorio.xlsx</code>.</p>
+          <label for="g-file-lab"><strong>Excels de laboratorio (máquina)</strong></label>
+          <input type="file" id="g-file-lab" accept=".xlsx,.xls,.csv" multiple>
+          <p class="hint">Una o varias planillas, con el año en el nombre de cada una.</p>
         </div>
         <div class="card">
           <label for="g-file-fotos"><strong>Fotos de las muestras (opcional)</strong></label>
@@ -98,6 +99,7 @@
           <button type="button" id="btn-zip-qr" class="btn btn-secondary" disabled>Descargar QR (ZIP)</button>
         </div>
       </div>
+      <p class="hint">Las fichas se generan en <code>muestras/A&Ntilde;O/N.html</code> y los QR apuntan a esa ruta. El ZIP incluye un <code>muestras/index.html</code> agrupado por año.</p>
       <div id="g-preview" class="preview"><p class="muted">Generá para ver el lote de QR.</p></div>
     </section>
   </main>

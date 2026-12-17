@@ -11,7 +11,8 @@ Todo corre en el navegador: no hay backend, no se suben datos a ningún servidor
 | `index.html` | **Portada institucional**: presentación del proyecto, cómo funciona, plataforma, normativa y equipo. Es la página que abre GitHub Pages. |
 | `panel.html` | Panel de monitoreo: carga de archivos, cruce, mapa, gráficos, tabla y QR. |
 | `generador.html` | Generador de fichas HTML y códigos QR a partir de los Excel. |
-| `muestras/N.html` | Ficha individual de cada muestra (generada por `generar_html.py`). |
+| `muestras/<año>/N.html` | Ficha de cada sitio en cada campaña (generada por `generar_html.py`). |
+| `muestras/N.html` | Redirección de compatibilidad para los QR impresos antes (lleva al último año del sitio). |
 
 ## Cómo abrirla
 
@@ -32,6 +33,12 @@ Después entrá a **http://localhost:8000**.
 ## Uso
 
 1. El panel (`panel.html`) abre **sin muestras cargadas**. Para empezar, cargá la exportación **CSV/XLSX de KoboToolbox** y la planilla de **laboratorio (.xlsx o .csv)** en los selectores, o usá la **plantilla única** (sección de plantillas). No hay datos de ejemplo ni carga automática.
+
+### Varios años a la vez
+
+Los tres selectores aceptan **varios archivos**. El año se toma del **nombre del archivo** (busca un número de 4 dígitos, p. ej. `kobo_2025.xlsx`, `laboratorio_2026.xlsx`); si no está, se usa la columna `Año` y, en Kobo, la fecha de muestreo. Los archivos se **acumulan** (no se pisan) y hay un botón **Limpiar cargados** para empezar de cero.
+
+El `codigo_muestra` identifica el **sitio**: el sitio `1` de 2025 y el `1` de 2026 son el mismo punto en campañas distintas. Por eso la clave interna es `año + código`, los duplicados se detectan **dentro de cada año** y los límites son comunes a todas las campañas. Tabla, mapa y gráficos muestran todos los años juntos; el CSV exportado lleva una columna `anio`. Cada QR apunta a `muestras/<año>/<codigo>.html`.
 2. En **Control del cruce** se ven duplicados, muestras sin coordenadas, códigos sin contraparte y resultados `ND`, además del número de muestras vinculadas a basurales/RSU.
    - Si el archivo de campo trae las columnas `contexto` y `vinculada_basural`, esas muestras se marcan con **borde negro** en el mapa y con una etiqueta ámbar en la tabla. El casillero «Mostrar solo muestras vinculadas a basurales / RSU» filtra mapa, tabla e impresión de QR.
 3. El **mapa** muestra el departamento resaltado, las muestras coloreadas por estado y, en el recuadro, la provincia de Santa Fe para ver que General Obligado está dentro de ella. Botones «Ver Santa Fe» / «Ver General Obligado».
@@ -42,14 +49,20 @@ Después entrá a **http://localhost:8000**.
 
 ## Generador de fichas y QR
 
-`generador.html` es una página aparte que toma los dos Excel (por defecto los incluidos) y permite:
+`generador.html` es una página aparte que acepta **varios Excel** de campo y de laboratorio (el año va en el nombre de cada archivo) y permite:
 
 - elegir contenido del QR (URL de la ficha o solo el número),
 - fijar URL base, tamaño, colores y corrección de error,
 - previsualizar el lote de QR,
-- descargar las fichas HTML en ZIP (`muestras/*.html`) y los QR en PNG.
+- descargar las fichas HTML en ZIP (`muestras/<año>/*.html`, más redirecciones `muestras/N.html`) y los QR en PNG.
 
-Las páginas incluidas en `muestras/` se generaron con `python generar_html.py`; ese script se puede volver a correr cuando cambien los Excel.
+Las páginas incluidas en `muestras/` se generaron con `python generar_html.py`; ese script también acepta varios archivos:
+
+```powershell
+python generar_html.py --kobo data/kobo_2025.xlsx data/kobo_2026.xlsx --lab data/lab_2025.xlsx data/lab_2026.xlsx
+```
+
+Si no se pasan argumentos usa los dos Excel incluidos en `data/` (sin año en el nombre): el año se infiere de la fecha de Kobo y se asocia a cada código de laboratorio. Las rutas planas `muestras/N.html` se mantienen como redirección al último año del sitio para no romper los QR ya impresos.
 
 ## Plantillas y planilla única
 
@@ -96,7 +109,7 @@ Leaflet 1.9.4, PapaParse 5.4.1, SheetJS 0.18.5, qrcodejs 1.0.0 y Chart.js 4.4.1.
 1. Subir esta carpeta a un repositorio.
 2. En Settings → Pages, elegir la rama principal y la carpeta `/root`.
 3. El sitio queda en `https://<usuario>.github.io/<repo>/` (portada). El panel está en `https://<usuario>.github.io/<repo>/panel.html`.
-4. **Importante:** GitHub Pages publica la rama configurada en Settings → Pages (en este repo, `master`). Si trabajás en otra rama, integrá los cambios o pusheá también a esa rama para que se vean publicados.
+4. **Importante:** GitHub Pages publica la rama configurada en Settings → Pages (en este repo, `main`). Si trabajás en otra rama, integrá los cambios o pusheá también a esa rama para que se vean publicados.
 
 ## Limitaciones conocidas
 
