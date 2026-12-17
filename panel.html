@@ -18,7 +18,7 @@
     </div>
     <div class="topbar-actions">
       <a href="index.html" class="btn btn-secondary">← Inicio</a>
-      <button type="button" id="btn-limpiar" class="btn btn-secondary">Limpiar cargados</button>
+      <button type="button" id="btn-limpiar" class="btn btn-secondary">Limpiar datos</button>
       <button type="button" id="btn-exportar" class="btn btn-secondary">Descargar datos unificados (CSV)</button>
       <button type="button" id="btn-imprimir-qr" class="btn btn-primary">Imprimir etiquetas QR</button>
     </div>
@@ -27,42 +27,50 @@
   <main>
     <section class="panel" id="carga">
       <div class="section-head">
-        <h2><span class="num">1</span> Cargar archivos</h2>
+        <h2><span class="num">1</span> Cargar datos</h2>
         <span class="section-note">Todo el procesamiento ocurre en tu navegador; no se sube nada a internet.</span>
       </div>
-      <p class="hint"><strong>Varios años a la vez:</strong> podés seleccionar varios archivos en cada selector. El año se toma del <strong>nombre del archivo</strong> (ej. <code>kobo_2025.xlsx</code>, <code>laboratorio_2026.xlsx</code>); si no está, se usa la columna <code>Año</code> o la fecha de muestreo. El mismo número de muestra en años distintos es <strong>el mismo sitio</strong> en campañas distintas.</p>
-      <div class="grid-2">
-        <div class="card">
-          <label for="file-kobo"><strong>Exportación de KoboToolbox (CSV/XLSX)</strong></label>
-          <input type="file" id="file-kobo" accept=".csv,.xlsx,.xls,text/csv" multiple>
-          <p class="hint">Uno o varios CSV/XLSX de Kobo. Deben incluir <code>codigo_muestra</code> y <code>coordenadas_gps</code> (o sus etiquetas en español). Se usan también localidad, fecha, responsable, foto y observaciones.</p>
-        </div>
-        <div class="card">
-          <label for="file-lab"><strong>Planillas de laboratorio (.xlsx o .csv)</strong></label>
-          <input type="file" id="file-lab" accept=".xlsx,.xls,.csv" multiple>
-          <p class="hint">Una o varias planillas. Columnas de concentración en ppm (<code>Zn (ppm)</code>, ...) y las 11 columnas <code>Límite</code>. El código se toma de <code>Etiqueta</code> (A&ndash;R se convierte a 1&ndash;18). Pone el año en el nombre de cada archivo.</p>
-        </div>
+      <div class="carga-simple">
+        <button type="button" id="btn-cargar-completo" class="btn btn-primary btn-grande">Cargar Excel completo</button>
+        <input type="file" id="file-completo" accept=".xlsx,.xls" hidden>
+        <p class="hint">Elegí <strong>Excel completo - todos los años.xlsx</strong>. Ya incluye las 28 muestras de 2025 y 2026, el laboratorio y los QR. No hace falta elegir años ni otro archivo.</p>
       </div>
-      <div class="plantillas">
-        <div class="card plantilla-card">
-          <strong>Descargar plantillas</strong>
-          <p class="hint">Usá estas plantillas para preparar tus datos. Incluyen los encabezados exactos y una fila de ejemplo.</p>
-          <div class="btn-row">
-            <button type="button" id="btn-plantilla-kobo" class="btn btn-secondary">Plantilla Kobo (.xlsx)</button>
-            <button type="button" id="btn-plantilla-lab" class="btn btn-secondary">Plantilla laboratorio (.xlsx)</button>
+      <details class="avanzado">
+        <summary>Opciones avanzadas</summary>
+        <p class="hint">Solo si querés cargar archivos separados. El año se toma del nombre del archivo o de la columna <code>Año</code>; el mismo código en años distintos es el mismo sitio.</p>
+        <div class="grid-2">
+          <div class="card">
+            <label for="file-kobo"><strong>Exportación de KoboToolbox (CSV/XLSX)</strong></label>
+            <input type="file" id="file-kobo" accept=".csv,.xlsx,.xls,text/csv" multiple>
+            <p class="hint">Uno o varios CSV/XLSX de Kobo con <code>codigo_muestra</code> y <code>coordenadas_gps</code>.</p>
+          </div>
+          <div class="card">
+            <label for="file-lab"><strong>Planillas de laboratorio (.xlsx o .csv)</strong></label>
+            <input type="file" id="file-lab" accept=".xlsx,.xls,.csv" multiple>
+            <p class="hint">Una o varias planillas con las concentraciones en ppm y las 11 columnas <code>Límite</code>.</p>
           </div>
         </div>
-        <div class="card plantilla-card">
-          <strong>Plantilla única (recomendado)</strong>
-          <p class="hint">Un solo XLSX con las hojas <code>Campo</code> y <code>Laboratorio</code>, más una hoja <code>QR</code> con la URL fija de cada muestra. Así el QR no se regenera en cada sesión.</p>
-          <div class="btn-row">
-            <button type="button" id="btn-plantilla-unica" class="btn btn-primary">Descargar plantilla única + QR</button>
+        <div class="plantillas">
+          <div class="card plantilla-card">
+            <strong>Descargar plantillas</strong>
+            <p class="hint">Encabezados exactos para preparar tus propios datos.</p>
+            <div class="btn-row">
+              <button type="button" id="btn-plantilla-kobo" class="btn btn-secondary">Plantilla Kobo (.xlsx)</button>
+              <button type="button" id="btn-plantilla-lab" class="btn btn-secondary">Plantilla laboratorio (.xlsx)</button>
+            </div>
           </div>
-          <label for="file-unico" style="margin-top:8px"><strong>Cargar plantilla(s) única(s)</strong></label>
-          <input type="file" id="file-unico" accept=".xlsx,.xls" multiple>
+          <div class="card plantilla-card">
+            <strong>Plantilla única</strong>
+            <p class="hint">Un XLSX con las hojas <code>Campo</code>, <code>Laboratorio</code> y <code>QR</code>, con URL fija por muestra.</p>
+            <div class="btn-row">
+              <button type="button" id="btn-plantilla-unica" class="btn btn-primary">Descargar plantilla única + QR</button>
+            </div>
+            <label for="file-unico" style="margin-top:8px"><strong>Cargar plantilla(s) única(s)</strong></label>
+            <input type="file" id="file-unico" accept=".xlsx,.xls" multiple>
+          </div>
         </div>
-      </div>
-      <div id="estado" class="estado">Sin muestras cargadas. Cargá la exportación de KoboToolbox y la planilla de laboratorio para empezar.</div>
+      </details>
+      <div id="estado" class="estado">Cargá el Excel completo para ver las muestras de 2025 y 2026.</div>
     </section>
 
     <section class="panel" id="validacion">

@@ -30,22 +30,25 @@ python -m http.server 8000
 
 Después entrá a **http://localhost:8000**.
 
-## Uso
+## Uso (lo simple)
 
-1. El panel (`panel.html`) abre **sin muestras cargadas**. Para empezar, cargá la exportación **CSV/XLSX de KoboToolbox** y la planilla de **laboratorio (.xlsx o .csv)** en los selectores, o usá la **plantilla única** (sección de plantillas). No hay datos de ejemplo ni carga automática.
+1. Abrí `panel.html` y tocá **«Cargar Excel completo»**.
+2. Elegí **`Excel completo - todos los años.xlsx`**. Listo: aparecen las 28 muestras de 2025 y 2026 con laboratorio y QR. No hay que elegir años ni cargar otros archivos.
+3. «**Limpiar datos**» (arriba a la derecha) vuelve al punto de partida.
 
-### Varios años a la vez
+### Opciones avanzadas
 
-Los tres selectores aceptan **varios archivos**. El año se toma del **nombre del archivo** (busca un número de 4 dígitos, p. ej. `kobo_2025.xlsx`, `laboratorio_2026.xlsx`); si no está, se usa la columna `Año` y, en Kobo, la fecha de muestreo. Los archivos se **acumulan** (no se pisan) y hay un botón **Limpiar cargados** para empezar de cero.
+Si alguna vez querés cargar archivos separados, están dentro de **«Opciones avanzadas»**. Los selectores aceptan varios archivos; el año se toma del nombre (4 dígitos, ej. `kobo_2025.xlsx`) o de la columna `Año`. Los archivos se acumulan. El `codigo_muestra` identifica el **sitio**: el mismo código en años distintos es el mismo punto en campañas distintas, así que la clave es `año + código`.
 
-El `codigo_muestra` identifica el **sitio**: el sitio `1` de 2025 y el `1` de 2026 son el mismo punto en campañas distintas. Por eso la clave interna es `año + código`, los duplicados se detectan **dentro de cada año** y los límites son comunes a todas las campañas. Tabla, mapa y gráficos muestran todos los años juntos; el CSV exportado lleva una columna `anio`. Cada QR apunta a `muestras/<año>/<codigo>.html`.
-2. En **Control del cruce** se ven duplicados, muestras sin coordenadas, códigos sin contraparte y resultados `ND`, además del número de muestras vinculadas a basurales/RSU.
+A continuación, con los datos ya cargados:
+
+1. En **Control del cruce** se ven duplicados, muestras sin coordenadas, códigos sin contraparte y resultados `ND`, además del número de muestras vinculadas a basurales/RSU.
    - Si el archivo de campo trae las columnas `contexto` y `vinculada_basural`, esas muestras se marcan con **borde negro** en el mapa y con una etiqueta ámbar en la tabla. El casillero «Mostrar solo muestras vinculadas a basurales / RSU» filtra mapa, tabla e impresión de QR.
 3. El **mapa** muestra el departamento resaltado, las muestras coloreadas por estado y, en el recuadro, la provincia de Santa Fe para ver que General Obligado está dentro de ella. Botones «Ver Santa Fe» / «Ver General Obligado».
 4. En **Gráficos** se elige un parámetro: barras por muestra con la línea del límite y un anillo con el estado general.
 5. En **Muestras y códigos QR** se ve cada muestra con su QR. «Descargar QR» guarda el PNG; «Imprimir etiquetas QR» abre una hoja de etiquetas lista para imprimir y pegar en los frascos.
 6. «Descargar datos unificados (CSV)» exporta el cruce para usarlo en Python u otras herramientas.
-7. El QR de cada muestra contiene la URL de su ficha individual (`muestras/N.html`), que muestra los mismos datos del popup del mapa. La hoja imprimible sigue mostrando el número entero para el frasco.
+7. El QR de cada muestra contiene la URL de su ficha (`muestras/<año>/N.html`), con los mismos datos del popup del mapa. La hoja imprimible muestra además el año y el número del frasco.
 
 ## Generador de fichas y QR
 

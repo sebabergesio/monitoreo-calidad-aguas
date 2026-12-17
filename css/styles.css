@@ -248,6 +248,32 @@ footer {
 footer p { margin: .2rem 0; }
 footer a { color: #c7d6e8; }
 
+/* Carga simplificada: un botón grande y el resto detrás de "Opciones avanzadas". */
+.carga-simple {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px 20px;
+  text-align: center;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
+}
+.btn-grande { font-size: 1.05rem; padding: 14px 30px; }
+.carga-simple .hint { max-width: 620px; margin: 12px auto 0; }
+.avanzado {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+.avanzado summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--navy);
+  padding: 4px 0;
+}
+.avanzado[open] summary { margin-bottom: 14px; }
+
 #print-sheet { display: none; }
 
 @media (max-width: 700px) {

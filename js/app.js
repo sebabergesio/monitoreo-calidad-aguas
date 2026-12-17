@@ -131,7 +131,7 @@ function iniciar() {
   iniciarMapas();
   enlazarUI();
   cargarGeometrias();
-  ponerEstado('Sin muestras cargadas. Cargá uno o varios Excel de Kobo y de laboratorio (con el año en el nombre).');
+  ponerEstado('Cargá el Excel completo para ver las muestras de 2025 y 2026.');
 }
 
 /* ------------------------------------------------------------------ mapas */
@@ -203,6 +203,15 @@ function enlazarUI() {
   $('file-unico').addEventListener('change', (e) => {
     if (e.target.files.length) leerPlantillaUnica(e.target.files);
   });
+  $('btn-cargar-completo').addEventListener('click', () => $('file-completo').click());
+  $('file-completo').addEventListener('change', async (e) => {
+    if (!e.target.files.length) return;
+    await leerPlantillaUnica(e.target.files);
+    if (state.muestras.length) {
+      const años = [...new Set(state.muestras.map((m) => m.anio).filter((a) => a != null))].sort();
+      ponerEstado(`Listo: ${state.muestras.length} muestras de ${años.join(' y ')}. Ya podés ver el mapa, los gráficos y los QR.`);
+    }
+  });
   $('btn-limpiar').addEventListener('click', reiniciar);
   $('btn-plantilla-kobo').addEventListener('click', () => descargarPlantilla('kobo'));
   $('btn-plantilla-lab').addEventListener('click', () => descargarPlantilla('lab'));
@@ -228,7 +237,7 @@ function reiniciar() {
   state.etiquetasPendiente = {};
   state.qrUrls = {};
   state.archivos = { kobo: new Set(), lab: new Set(), unico: new Set() };
-  ['file-kobo', 'file-lab', 'file-unico'].forEach((id) => { $(id).value = ''; });
+  ['file-kobo', 'file-lab', 'file-unico', 'file-completo'].forEach((id) => { $(id).value = ''; });
   $('filtro-basural').checked = false;
   state.filtroBasural = false;
   procesarTodo();
