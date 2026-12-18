@@ -234,6 +234,7 @@ function enlazarUI() {
   $('btn-ver-sf').addEventListener('click', verSantaFe);
   $('btn-ver-go').addEventListener('click', verGeneralObligado);
   $('select-parametro').addEventListener('change', () => dibujarGraficos());
+  $('select-anio-grafico').addEventListener('change', () => dibujarGraficos());
   $('btn-imprimir-qr').addEventListener('click', imprimirQR);
   $('filtro-basural').addEventListener('change', (e) => {
     state.filtroBasural = e.target.checked;
@@ -895,8 +896,24 @@ function imprimirQR() {
 /* -------------------------------------------------------------- gráficos */
 
 function dibujarGraficos() {
+  /* Un año a la vez: el eje son solo los números de muestra. */
+  const años = [...new Set(state.muestras.map((m) => m.anio).filter((a) => a != null))].sort();
+  const anioSelect = $('select-anio-grafico');
+  const anioAnterior = anioSelect.value;
+  anioSelect.innerHTML = años.map((a) => `<option value="${a}">${a}</option>`).join('') || '<option value="">Sin datos</option>';
+  const añosConLab = años.filter((a) => state.muestras.some((m) => m.anio === a && Object.keys(m.mediciones).length));
+  const preferido = añosConLab.length ? añosConLab[añosConLab.length - 1] : (años.length ? años[años.length - 1] : null);
+  const anteriorTieneLab = añosConLab.includes(Number(anioAnterior));
+  if (anioAnterior && años.includes(Number(anioAnterior)) && (!añosConLab.length || anteriorTieneLab)) {
+    anioSelect.value = anioAnterior;
+  } else if (preferido != null) {
+    anioSelect.value = String(preferido);
+  }
+  const anio = anioSelect.value === '' ? null : Number(anioSelect.value);
+  const visibles = state.muestras.filter((m) => anio == null || m.anio === anio);
+
   const parametros = Object.keys(CATALOGO).filter((s) =>
-    state.muestras.some((m) => m.mediciones[s] && m.mediciones[s].valor != null)
+    visibles.some((m) => m.mediciones[s] && m.mediciones[s].valor != null)
   );
 
   const select = $('select-parametro');
@@ -908,10 +925,10 @@ function dibujarGraficos() {
   if (state.charts.muestras) state.charts.muestras.destroy();
   if (state.charts.estado) state.charts.estado.destroy();
 
-  if (!state.muestras.length) return;
+  if (!visibles.length) return;
 
-  const etiquetas = state.muestras.map((m) => `${m.codigo} · ${m.anio == null ? '—' : m.anio}`);
-  const valores = state.muestras.map((m) => (m.mediciones[parametro] ? m.mediciones[parametro].valor : null));
+  const etiquetas = visibles.map((m) => String(m.codigo));
+  const valores = visibles.map((m) => (m.mediciones[parametro] ? m.mediciones[parametro].valor : null));
   const limite = parametro ? (state.limites[parametro] != null ? state.limites[parametro] : CATALOGO[parametro].limite) : null;
 
   const datasets = [];
@@ -934,15 +951,15 @@ function dibujarGraficos() {
     data: { labels: etiquetas, datasets },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { title: { display: true, text: parametro ? `Concentración de ${parametro} por muestra y año` : 'Sin parámetros con datos' } },
+      plugins: { title: { display: true, text: parametro ? `Concentración de ${parametro} por muestra · ${anio == null ? 'todos' : anio}` : 'Sin parámetros con datos' } },
       scales: { y: { beginAtZero: true } }
     }
   });
 
   const conteo = [
-    state.muestras.filter((m) => m.estado === 'ok').length,
-    state.muestras.filter((m) => m.estado === 'excede').length,
-    state.muestras.filter((m) => m.estado === 'sin-lab').length
+    visibles.filter((m) => m.estado === 'ok').length,
+    visibles.filter((m) => m.estado === 'excede').length,
+    visibles.filter((m) => m.estado === 'sin-lab').length
   ];
   state.charts.estado = new Chart($('chart-estado'), {
     type: 'doughnut',
@@ -950,7 +967,10 @@ function dibujarGraficos() {
       labels: ['Dentro de límites', 'Supera límite', 'Sin laboratorio'],
       datasets: [{ data: conteo, backgroundColor: ['#15803d', '#b91c1c', '#94a3b8'], borderWidth: 2 }]
     },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    options: { responsive: true, maintainAspectRatio: false, plugins: {
+      title: { display: true, text: anio == null ? 'Estado general' : `Estado general · ${anio}` },
+      legend: { position: 'bottom' }
+    } }
   });
 }
 

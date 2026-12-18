@@ -248,6 +248,12 @@ footer {
 footer p { margin: .2rem 0; }
 footer a { color: #c7d6e8; }
 
+.opciones-grafico { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.opciones-grafico > div { flex: 1; min-width: 150px; }
+.opciones-grafico label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .25rem; }
+.opciones-grafico select { width: 100%; font: inherit; font-size: .85rem; padding: .4rem .5rem;
+  border: 1px solid var(--line); border-radius: 6px; }
+
 /* Carga simplificada: un botón grande y el resto detrás de "Opciones avanzadas". */
 .carga-simple {
   background: #fff;
