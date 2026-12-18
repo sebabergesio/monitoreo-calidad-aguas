@@ -1,6 +1,6 @@
 # Monitoreo Web
 
-Web estática para el monitoreo de calidad de aguas: cruza la exportación de KoboToolbox con la planilla de laboratorio, muestra las muestras en un mapa de **General Obligado (Santa Fe)**, grafica concentraciones, genera un **QR por muestra** y permite descargar los datos unificados.
+Web estática para el monitoreo de calidad de aguas: cruza la exportación de KoboToolbox con la planilla de laboratorio, muestra las muestras en un mapa de **General Obligado (Santa Fe)**, grafica concentraciones y genera un **QR por muestra**.
 
 Todo corre en el navegador: no hay backend, no se suben datos a ningún servidor y funciona en GitHub Pages.
 
@@ -49,17 +49,16 @@ Si alguna vez querés cargar archivos separados, están dentro de **«Opciones a
 - **Kobo:** se usa el export tal cual, con sus 34 columnas (`Código de muestra`, `Subcódigo`, `Fecha y hora de muestreo`, `Coordenadas GPS...`, `Fotografía..._URL`, `Observaciones`, etc.). No se pide agregar columnas. Como el export no trae `Año`, `contexto` ni `vinculada_basural`, el panel los deduce: el año del `Subcódigo` (una letra → 2025; `M-DDMMYY-...` → 2026) o de la fecha, y el contexto/basural de las observaciones (`basural`, `girsu`, `papelera`, etc.).
 - **Laboratorio:** hoja con `Etiqueta`, las 16 columnas `(ppm)`, las 11 columnas `Límite` y `Año`. Es el formato de `data/muestras_laboratorio.xlsx`.
 
-El botón **«Cargar Excel completo»** usa un XLSX con **solo dos hojas**, `2025` y `2026`, cada una con el export de Kobo original (34 columnas, mismo formato en ambas). No lleva laboratorio ni QR: el panel deduce el año de cada hoja y calcula las URL de las fichas. Si querés cruzar laboratorio, cargalo aparte desde «Opciones avanzadas» (hoja `Laboratorio` con el formato fijo).
+El botón **«1. Cargar Excel de Kobo»** usa un XLSX con **solo dos hojas**, `2025` y `2026`, cada una con el export de Kobo original (34 columnas, mismo formato en ambas). No lleva laboratorio ni QR: el panel deduce el año de cada hoja y calcula las URL de las fichas. El laboratorio se carga aparte con **«2. Cargar Excel de laboratorio»** (hoja `Laboratorio` con el formato fijo).
 
 A continuación, con los datos ya cargados:
 
 1. En **Control del cruce** se ven duplicados, muestras sin coordenadas, códigos sin contraparte y resultados `ND`, además del número de muestras vinculadas a basurales/RSU.
    - Si el archivo de campo trae las columnas `contexto` y `vinculada_basural`, esas muestras se marcan con **borde negro** en el mapa y con una etiqueta ámbar en la tabla. El casillero «Mostrar solo muestras vinculadas a basurales / RSU» filtra mapa, tabla e impresión de QR.
-3. El **mapa** muestra el departamento resaltado, las muestras coloreadas por estado y, en el recuadro, la provincia de Santa Fe para ver que General Obligado está dentro de ella. Botones «Ver Santa Fe» / «Ver General Obligado».
-4. En **Gráficos** se elige un parámetro: barras por muestra con la línea del límite y un anillo con el estado general.
-5. En **Muestras y códigos QR** se ve cada muestra con su QR. «Descargar QR» guarda el PNG; «Imprimir etiquetas QR» abre una hoja de etiquetas lista para imprimir y pegar en los frascos.
-6. «Descargar datos unificados (CSV)» exporta el cruce para usarlo en Python u otras herramientas.
-7. El QR de cada muestra contiene la URL de su ficha (`muestras/<año>/N.html`), con los mismos datos del popup del mapa. La hoja imprimible muestra además el año y el número del frasco.
+2. El **mapa** muestra el departamento resaltado, las muestras coloreadas por estado y, en el recuadro, la provincia de Santa Fe para ver que General Obligado está dentro de ella. Botones «Ver Santa Fe» / «Ver General Obligado».
+3. En **Gráficos** se elige un parámetro: barras por muestra con la línea del límite y un anillo con el estado general.
+4. En **Muestras y códigos QR** se ve cada muestra con su QR. «Descargar QR» guarda el PNG; «Imprimir etiquetas QR» abre una hoja de etiquetas lista para imprimir y pegar en los frascos.
+5. El QR de cada muestra contiene la URL de su ficha (`muestras/<año>/N.html`), con los mismos datos del popup del mapa. La hoja imprimible muestra además el año y el número del frasco.
 
 ## Generador de fichas y QR
 

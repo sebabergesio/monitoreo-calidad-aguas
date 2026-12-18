@@ -234,7 +234,6 @@ function enlazarUI() {
   $('btn-ver-sf').addEventListener('click', verSantaFe);
   $('btn-ver-go').addEventListener('click', verGeneralObligado);
   $('select-parametro').addEventListener('change', () => dibujarGraficos());
-  $('btn-exportar').addEventListener('click', exportarCSV);
   $('btn-imprimir-qr').addEventListener('click', imprimirQR);
   $('filtro-basural').addEventListener('change', (e) => {
     state.filtroBasural = e.target.checked;
@@ -675,7 +674,6 @@ function procesarTodo() {
   renderTabla();
   renderMarkers();
   dibujarGraficos();
-  actualizarBotonExportar();
 }
 
 function renderIndicadores(lazy) {
@@ -951,43 +949,4 @@ function dibujarGraficos() {
   });
 }
 
-/* -------------------------------------------------------------- exportar */
 
-function actualizarBotonExportar() {
-  $('btn-exportar').disabled = !state.muestras.length;
-}
-
-function exportarCSV() {
-  const simbolos = Object.keys(CATALOGO).filter((s) =>
-    state.muestras.some((m) => m.mediciones[s])
-  );
-  const cabecera = ['anio', 'codigo_muestra', 'etiqueta_laboratorio', 'localidad', 'contexto', 'vinculada_basural', 'fecha_hora', 'responsable', 'latitud', 'longitud', 'estado', ...simbolos, 'limites_usados'];
-  const lineas = [cabecera.join(',')];
-
-  state.muestras.forEach((m) => {
-    const vals = simbolos.map((s) => {
-      const d = m.mediciones[s];
-      if (!d) return '';
-      return d.nd ? 'ND' : (d.valor == null ? '' : d.valor);
-    });
-    const limites = Object.entries(state.limites).map(([s, v]) => `${s}:${v}`).join(' ');
-    const fila = [
-      m.anio == null ? '' : m.anio, m.codigo, (state.etiquetas[m.anio] || {})[m.codigo] || '', m.localidad, m.contexto,
-      m.basural ? 'Si' : 'No', m.fecha, m.responsable,
-      m.coords ? m.coords[0] : '', m.coords ? m.coords[1] : '', m.estado,
-      ...vals, `"${limites}"`
-    ];
-    lineas.push(fila.map((v) => {
-      const txt = String(v == null ? '' : v);
-      return /[",\n]/.test(txt) ? `"${txt.replace(/"/g, '""')}"` : txt;
-    }).join(','));
-  });
-
-  const blob = new Blob(['\ufeff' + lineas.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'muestras_unificadas.csv';
-  a.click();
-  URL.revokeObjectURL(url);
-}
