@@ -38,7 +38,14 @@ Después entrá a **http://localhost:8000**.
 
 ### Opciones avanzadas
 
-Si alguna vez querés cargar archivos separados, están dentro de **«Opciones avanzadas»**. Los selectores aceptan varios archivos; el año se toma del nombre (4 dígitos, ej. `kobo_2025.xlsx`) o de la columna `Año`. Los archivos se acumulan. El `codigo_muestra` identifica el **sitio**: el mismo código en años distintos es el mismo punto en campañas distintas, así que la clave es `año + código`.
+Si alguna vez querés cargar archivos separados, están dentro de **«Opciones avanzadas»**. Los selectores aceptan varios archivos y se acumulan. El `codigo_muestra` identifica el **sitio**: el mismo código en años distintos es el mismo punto en campañas distintas, así que la clave es `año + código`.
+
+#### Formatos fijos (no se cambian)
+
+- **Kobo:** se usa el export tal cual, con sus 34 columnas (`Código de muestra`, `Subcódigo`, `Fecha y hora de muestreo`, `Coordenadas GPS...`, `Fotografía..._URL`, `Observaciones`, etc.). No se pide agregar columnas. Como el export no trae `Año`, `contexto` ni `vinculada_basural`, el panel los deduce: el año del `Subcódigo` (una letra → 2025; `M-DDMMYY-...` → 2026) o de la fecha, y el contexto/basural de las observaciones (`basural`, `girsu`, `papelera`, etc.).
+- **Laboratorio:** hoja con `Etiqueta`, las 16 columnas `(ppm)`, las 11 columnas `Límite` y `Año`. Es el formato de `data/muestras_laboratorio.xlsx`.
+
+El botón **«Cargar Excel completo»** usa un XLSX con esas mismas hojas (`Campo` en formato Kobo y `Laboratorio` en formato laboratorio), más `QR` y dos hojas de solo lectura por año.
 
 A continuación, con los datos ya cargados:
 

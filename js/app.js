@@ -99,11 +99,19 @@ function anioDe(texto) {
 }
 function anioDeNombre(nombre) { return anioDe(nombre); }
 
-/* Para Kobo: columna Año -> nombre del archivo -> fecha de muestreo. */
+/* Para Kobo: columna Año -> nombre del archivo -> Subcódigo -> fecha.
+ * Los exports crudos de Kobo no traen columna Año: en el archivo del compañero
+ * el Subcódigo es una letra (A–R, campaña 2025) y en el nuestro "M-DDMMYY-..."
+ * (campaña 2026). Así se pueden juntar los dos años sin tocar el formato. */
 function anioDeFila(row, anioArchivo) {
-  return anioDe(valorColumna(row, ['Año', 'anio', 'ano']))
-    || anioArchivo
-    || anioDeFecha(valorColumna(row, ['fecha_hora_muestreo', 'Fecha y hora de muestreo', 'Fecha']));
+  const explicito = anioDe(valorColumna(row, ['Año', 'anio', 'ano']));
+  if (explicito != null) return explicito;
+  if (anioArchivo != null) return anioArchivo;
+  const sub = String(valorColumna(row, ['Subcódigo (generado automáticamente)', 'subcodigo (generado automaticamente)']) || '').trim();
+  if (/^[A-Za-z]$/.test(sub)) return 2025;
+  const m = sub.match(/^M-\d{4}(\d{2})-/);
+  if (m) return 2000 + Number(m[1]);
+  return anioDeFecha(valorColumna(row, ['fecha_hora_muestreo', 'Fecha y hora de muestreo', 'Fecha']));
 }
 function anioDeFecha(texto) { return anioDe(texto); }
 
@@ -553,9 +561,33 @@ function parsearCoordenadas(texto) {
 
 function fechaBonita(texto) {
   if (!texto) return '—';
-  const d = new Date(String(texto));
-  if (isNaN(d.getTime())) return String(texto);
+  const s = String(texto);
+  /* Kobo exporta "dd/mm/aaaa - h:mm:ss"; se convierte solo para mostrar. */
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*-\s*(\d{1,2}):(\d{2})/);
+  const d = new Date(m ? `${m[3]}-${m[2]}-${m[1]}T${String(m[4]).padStart(2, '0')}:${m[5]}` : s);
+  if (isNaN(d.getTime())) return s;
   return new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+}
+
+/* El export crudo de Kobo no trae "contexto" ni "vinculada_basural": se
+ * deducen de las observaciones para no pedir columnas nuevas. */
+function observacionDe(row) {
+  return valorColumna(row, ['Observaciones (opcional)', 'observaciones']);
+}
+function contextoKobo(row) {
+  const explicito = valorColumna(row, ['contexto', 'tipo_fuente', 'Tipo de Fuente']);
+  if (explicito) return explicito;
+  const obs = norm(observacionDe(row));
+  if (/basural|girsu|papelera/.test(obs)) return 'Basural / RSU';
+  if (/efluente|residual/.test(obs)) return 'Residual';
+  if (/industrial|reciclaje|clorific/.test(obs)) return 'Industrial';
+  if (/pozo|canilla/.test(obs)) return 'Pozo';
+  return '—';
+}
+function esBasural(row) {
+  if (norm(valorColumna(row, ['vinculada_basural'])) === 'si') return true;
+  const contexto = norm(valorColumna(row, ['contexto', 'tipo_fuente', 'Tipo de Fuente']));
+  return contexto === 'basural / rsu' || /basural|girsu|papelera/.test(norm(observacionDe(row)));
 }
 
 /* --------------------------------------------------------- procesamiento */
@@ -597,9 +629,8 @@ function procesarTodo() {
       localidad: valorColumna(k, ['localidad', 'localidad / punto de muestreo']) || '—',
       fecha: valorColumna(k, ['fecha_hora_muestreo', 'Fecha y hora de muestreo', 'Fecha']),
       responsable: valorColumna(k, ['responsable_muestreo', 'Responsable del muestreo', 'Responsable']) || '—',
-      contexto: valorColumna(k, ['contexto', 'tipo_fuente', 'Tipo de Fuente']) || '—',
-      basural: norm(valorColumna(k, ['vinculada_basural'])) === 'si'
-        || norm(valorColumna(k, ['contexto', 'tipo_fuente'])) === 'basural / rsu',
+      contexto: contextoKobo(k),
+      basural: esBasural(k),
       foto: valorColumna(k, ['foto_sitio', 'Fotografía del sitio (opcional)']),
       fotos: fotosDe(
         valorColumna(k, ['foto_sitio', 'Fotografía del sitio (opcional)']),
