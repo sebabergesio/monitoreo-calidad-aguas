@@ -327,13 +327,18 @@ async function leerKobo(files) {
 async function leerLaboratorio(files) {
   try {
     for (const file of archivosNuevos(files, state.archivos.lab)) {
-      let filas;
       if (/\.csv$/i.test(file.name)) {
-        filas = Papa.parse(await file.text(), { skipEmptyLines: true }).data;
-      } else {
-        filas = filasXLSX(await file.arrayBuffer());
+        procesarFilasLaboratorio(Papa.parse(await file.text(), { skipEmptyLines: true }).data, anioDeNombre(file.name));
+        continue;
       }
-      procesarFilasLaboratorio(filas, anioDeNombre(file.name));
+      /* Un libro por año: se leen todas las hojas con nombre de 4 dígitos.
+       * Si no hay, se usa la primera hoja como antes. */
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const hojasAnio = wb.SheetNames.filter((nombre) => /^\d{4}$/.test(String(nombre).trim()));
+      const hojas = hojasAnio.length ? hojasAnio : [wb.SheetNames[0]];
+      hojas.forEach((nombre) => {
+        procesarFilasLaboratorio(filasDeHoja(wb.Sheets[nombre]), anioDeNombre(nombre));
+      });
     }
     resolverAniosPendientes();
     const n = Object.values(state.lab).reduce((a, m) => a + Object.keys(m).length, 0) + Object.keys(state.labPendiente).length;
@@ -483,7 +488,7 @@ async function leerPlantillaUnica(files) {
 function procesarFilasLaboratorio(filas, anioArchivo) {
   if (!filas.length) return;
   const cabeceras = filas[0].map(norm);
-  const iEtiqueta = cabeceras.findIndex((h) => ['etiqueta', 'codigo_muestra', 'codigodemuestra'].includes(h));
+  const iEtiqueta = cabeceras.findIndex((h) => ['etiqueta', 'codigo_muestra', 'codigodemuestra', 'codigo de muestra'].includes(h));
   const iAnio = cabeceras.findIndex((h) => ['ano', 'anio'].includes(h));
   const iLimites = cabeceras.map((h, i) => (h === 'limite' ? i : -1)).filter((i) => i >= 0);
 

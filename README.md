@@ -49,7 +49,9 @@ Si alguna vez querés cargar archivos separados, están dentro de **«Opciones a
 - **Kobo:** se usa el export tal cual, con sus 34 columnas (`Código de muestra`, `Subcódigo`, `Fecha y hora de muestreo`, `Coordenadas GPS...`, `Fotografía..._URL`, `Observaciones`, etc.). No se pide agregar columnas. Como el export no trae `Año`, `contexto` ni `vinculada_basural`, el panel los deduce: el año del `Subcódigo` (una letra → 2025; `M-DDMMYY-...` → 2026) o de la fecha, y el contexto/basural de las observaciones (`basural`, `girsu`, `papelera`, etc.).
 - **Laboratorio:** hoja con `Etiqueta`, las 16 columnas `(ppm)`, las 11 columnas `Límite` y `Año`. Es el formato de `data/muestras_laboratorio.xlsx`.
 
-El botón **«1. Cargar Excel de Kobo»** usa un XLSX con **solo dos hojas**, `2025` y `2026`, cada una con el export de Kobo original (34 columnas, mismo formato en ambas). No lleva laboratorio ni QR: el panel deduce el año de cada hoja y calcula las URL de las fichas. El laboratorio se carga aparte con **«2. Cargar Excel de laboratorio»** (hoja `Laboratorio` con el formato fijo).
+El botón **«1. Cargar Excel de Kobo»** usa un XLSX con una hoja por año (`2025`, `2026`…), cada una con el export de Kobo original (34 columnas, mismo formato en todas). No lleva laboratorio ni QR: el panel deduce el año de cada hoja y calcula las URL de las fichas. El laboratorio se carga aparte con **«2. Cargar Excel de laboratorio»**, que también tiene una hoja por año (`2025`, `2026`…).
+
+**Para sumar un año:** agregá una hoja llamada con el año (por ejemplo `2027`) en **cada** Excel, con el mismo formato que las anteriores. El panel la detecta automáticamente, sin cambios de código. Las hojas cuyo nombre no es un año (por ejemplo `Hoja1`) se ignoran.
 
 A continuación, con los datos ya cargados:
 
