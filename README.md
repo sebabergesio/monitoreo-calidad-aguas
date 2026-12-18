@@ -78,16 +78,6 @@ python generar_html.py --kobo data/kobo_2025.xlsx data/kobo_2026.xlsx --lab data
 
 Si no se pasan argumentos usa los dos Excel incluidos en `data/` (sin año en el nombre): el año se infiere de la fecha de Kobo y se asocia a cada código de laboratorio. Las rutas planas `muestras/N.html` se mantienen como redirección al último año del sitio para no romper los QR ya impresos.
 
-## Plantillas y planilla única
-
-En la sección **1. Cargar archivos** del panel hay tres descargas:
-
-- **Plantilla Kobo (.xlsx)**: hoja `Campo` con los encabezados exactos y una fila de ejemplo.
-- **Plantilla laboratorio (.xlsx)**: hoja `Laboratorio` con `Etiqueta`, las columnas `X (ppm)` y las 11 columnas `Límite`.
-- **Plantilla única + QR (.xlsx)**: un solo libro con las hojas `Campo`, `Laboratorio` y `QR`. Si ya hay muestras cargadas, exporta sus datos; si no, incluye una fila de ejemplo. La hoja `QR` guarda `codigo_muestra`, `etiqueta`, `localidad` y la **URL fija** de cada ficha.
-
-La plantilla única también se puede **cargar de vuelta** con el selector «Cargar plantilla única». Al hacerlo se leen las dos hojas de datos y las URL de la hoja `QR`; el panel usa esas URL tal cual, así que los QR no se regeneran en cada sesión. Los QR generados sin plantilla única siguen deduciendo la URL de la dirección de la página.
-
 ## Regla de numeración (clave del cruce)
 
 `codigo_muestra` es un **entero** que debe coincidir en tres lugares:
