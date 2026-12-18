@@ -131,7 +131,7 @@ Leaflet 1.9.4, PapaParse 5.4.1, SheetJS 0.18.5, qrcodejs 1.0.0 y Chart.js 4.4.1.
 1. Subir esta carpeta a un repositorio.
 2. En Settings → Pages, elegir la rama principal y la carpeta `/root`.
 3. El sitio queda en `https://<usuario>.github.io/<repo>/` (portada). El panel está en `https://<usuario>.github.io/<repo>/panel.html`.
-4. **Importante:** GitHub Pages publica la rama configurada en Settings → Pages (en este repo, `main`). Si trabajás en otra rama, integrá los cambios o pusheá también a esa rama para que se vean publicados.
+4. **Importante:** GitHub Pages publica la rama configurada en Settings → Pages (en este repo, **`master`**, no `main`). Por eso cada cambio se pushea a las dos: `git push origin main` y `git push origin main:master`. Si publicás solo `main`, el sitio queda con la versión anterior.
 
 ## Limitaciones conocidas
 
