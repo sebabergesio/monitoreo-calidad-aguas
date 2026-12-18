@@ -32,9 +32,13 @@ Después entrá a **http://localhost:8000**.
 
 ## Uso (lo simple)
 
-1. Abrí `panel.html` y tocá **«Cargar Excel completo»**.
-2. Elegí **`Excel completo - todos los años.xlsx`**. Listo: aparecen las 28 muestras de 2025 y 2026 con laboratorio y QR. No hay que elegir años ni cargar otros archivos.
+Son **dos archivos**, uno de campo y otro de laboratorio:
+
+1. Tocá **«1. Cargar Excel de Kobo»** y elegí **`Excel completo - todos los años.xlsx`** (hojas `2025` y `2026` con el export de Kobo tal cual). El panel dice: *«Kobo cargado: 28 muestras… Ahora cargá el Excel de laboratorio.»*
+2. Tocá **«2. Cargar Excel de laboratorio»** y elegí **`Excel laboratorio - todos los años.xlsx`**. Queda: *«Listo: 28 muestras cruzadas, 14 con resultados de laboratorio.»*
 3. «**Limpiar datos**» (arriba a la derecha) vuelve al punto de partida.
+
+No hace falta elegir años: las hojas `2025`/`2026` ya lo indican. El laboratorio de 2026 todavía no existe, por eso esas 14 muestras quedan sin resultados hasta que se cargue su planilla.
 
 ### Opciones avanzadas
 
@@ -45,7 +49,7 @@ Si alguna vez querés cargar archivos separados, están dentro de **«Opciones a
 - **Kobo:** se usa el export tal cual, con sus 34 columnas (`Código de muestra`, `Subcódigo`, `Fecha y hora de muestreo`, `Coordenadas GPS...`, `Fotografía..._URL`, `Observaciones`, etc.). No se pide agregar columnas. Como el export no trae `Año`, `contexto` ni `vinculada_basural`, el panel los deduce: el año del `Subcódigo` (una letra → 2025; `M-DDMMYY-...` → 2026) o de la fecha, y el contexto/basural de las observaciones (`basural`, `girsu`, `papelera`, etc.).
 - **Laboratorio:** hoja con `Etiqueta`, las 16 columnas `(ppm)`, las 11 columnas `Límite` y `Año`. Es el formato de `data/muestras_laboratorio.xlsx`.
 
-El botón **«Cargar Excel completo»** usa un XLSX con esas mismas hojas (`Campo` en formato Kobo y `Laboratorio` en formato laboratorio), más `QR` y dos hojas de solo lectura por año.
+El botón **«Cargar Excel completo»** usa un XLSX con **solo dos hojas**, `2025` y `2026`, cada una con el export de Kobo original (34 columnas, mismo formato en ambas). No lleva laboratorio ni QR: el panel deduce el año de cada hoja y calcula las URL de las fichas. Si querés cruzar laboratorio, cargalo aparte desde «Opciones avanzadas» (hoja `Laboratorio` con el formato fijo).
 
 A continuación, con los datos ya cargados:
 

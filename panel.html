@@ -31,9 +31,13 @@
         <span class="section-note">Todo el procesamiento ocurre en tu navegador; no se sube nada a internet.</span>
       </div>
       <div class="carga-simple">
-        <button type="button" id="btn-cargar-completo" class="btn btn-primary btn-grande">Cargar Excel completo</button>
+        <div class="btn-row" style="justify-content:center">
+          <button type="button" id="btn-cargar-completo" class="btn btn-primary btn-grande">1. Cargar Excel de Kobo</button>
+          <button type="button" id="btn-cargar-lab-simple" class="btn btn-secondary btn-grande">2. Cargar Excel de laboratorio</button>
+        </div>
         <input type="file" id="file-completo" accept=".xlsx,.xls" hidden>
-        <p class="hint">Elegí <strong>Excel completo - todos los años.xlsx</strong>. Ya incluye las 28 muestras de 2025 y 2026, el laboratorio y los QR. No hace falta elegir años ni otro archivo.</p>
+        <input type="file" id="file-lab-simple" accept=".xlsx,.xls" hidden>
+        <p class="hint">Primero <strong>Excel completo - todos los años.xlsx</strong> (hojas <code>2025</code> y <code>2026</code> con Kobo tal cual) y después <strong>Excel laboratorio - todos los años.xlsx</strong>. Son dos archivos: uno de campo y uno de laboratorio.</p>
       </div>
       <details class="avanzado">
         <summary>Opciones avanzadas</summary>

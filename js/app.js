@@ -103,9 +103,10 @@ function anioDeNombre(nombre) { return anioDe(nombre); }
  * Los exports crudos de Kobo no traen columna Año: en el archivo del compañero
  * el Subcódigo es una letra (A–R, campaña 2025) y en el nuestro "M-DDMMYY-..."
  * (campaña 2026). Así se pueden juntar los dos años sin tocar el formato. */
-function anioDeFila(row, anioArchivo) {
+function anioDeFila(row, anioArchivo, anioHoja) {
   const explicito = anioDe(valorColumna(row, ['Año', 'anio', 'ano']));
   if (explicito != null) return explicito;
+  if (anioHoja != null) return anioHoja;
   if (anioArchivo != null) return anioArchivo;
   const sub = String(valorColumna(row, ['Subcódigo (generado automáticamente)', 'subcodigo (generado automaticamente)']) || '').trim();
   if (/^[A-Za-z]$/.test(sub)) return 2025;
@@ -217,7 +218,19 @@ function enlazarUI() {
     await leerPlantillaUnica(e.target.files);
     if (state.muestras.length) {
       const años = [...new Set(state.muestras.map((m) => m.anio).filter((a) => a != null))].sort();
-      ponerEstado(`Listo: ${state.muestras.length} muestras de ${años.join(' y ')}. Ya podés ver el mapa, los gráficos y los QR.`);
+      const nLab = Object.values(state.lab).reduce((a, m) => a + Object.keys(m).length, 0);
+      ponerEstado(nLab
+        ? `Listo: ${state.muestras.length} muestras de ${años.join(' y ')} cruzadas con laboratorio.`
+        : `Kobo cargado: ${state.muestras.length} muestras de ${años.join(' y ')}. Ahora cargá el Excel de laboratorio.`);
+    }
+  });
+  $('btn-cargar-lab-simple').addEventListener('click', () => $('file-lab-simple').click());
+  $('file-lab-simple').addEventListener('change', async (e) => {
+    if (!e.target.files.length) return;
+    await leerLaboratorio(e.target.files);
+    if (Object.keys(state.lab).length) {
+      const conLab = state.muestras.filter((m) => m.estado !== 'sin-lab').length;
+      ponerEstado(`Listo: ${state.muestras.length} muestras cruzadas, ${conLab} con resultados de laboratorio.`);
     }
   });
   $('btn-limpiar').addEventListener('click', reiniciar);
@@ -245,7 +258,7 @@ function reiniciar() {
   state.etiquetasPendiente = {};
   state.qrUrls = {};
   state.archivos = { kobo: new Set(), lab: new Set(), unico: new Set() };
-  ['file-kobo', 'file-lab', 'file-unico', 'file-completo'].forEach((id) => { $(id).value = ''; });
+  ['file-kobo', 'file-lab', 'file-unico', 'file-completo', 'file-lab-simple'].forEach((id) => { $(id).value = ''; });
   $('filtro-basural').checked = false;
   state.filtroBasural = false;
   procesarTodo();
@@ -418,17 +431,30 @@ async function leerPlantillaUnica(files) {
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
       const hojaCampo = hojaXLSX(wb, 'Campo');
       const hojaLab = hojaXLSX(wb, 'Laboratorio');
-      if (!hojaCampo || !hojaLab) {
-        ponerEstado('Cada plantilla única debe tener las hojas «Campo» y «Laboratorio».', true);
+      /* Formato preferido: una hoja por año con el export de Kobo tal cual. */
+      const hojasAnio = wb.SheetNames
+        .filter((nombre) => /^\d{4}$/.test(String(nombre).trim()))
+        .map((nombre) => ({ hoja: wb.Sheets[nombre], anio: Number(String(nombre).trim()) }));
+      if (!hojaCampo && !hojasAnio.length) {
+        ponerEstado('El Excel debe tener hojas de campo: «Campo» o una hoja por año (2025, 2026…).', true);
         continue;
       }
       const anioArchivo = anioDeNombre(file.name);
-      objetosDeHoja(hojaCampo).forEach((r) => {
-        if (!Object.values(r).some((v) => v != null && String(v).trim() !== '')) return;
-        r._anio = anioDeFila(r, anioArchivo);
-        state.kobo.push(r);
+      if (hojaCampo) {
+        objetosDeHoja(hojaCampo).forEach((r) => {
+          if (!Object.values(r).some((v) => v != null && String(v).trim() !== '')) return;
+          r._anio = anioDeFila(r, anioArchivo);
+          state.kobo.push(r);
+        });
+      }
+      hojasAnio.forEach(({ hoja, anio }) => {
+        objetosDeHoja(hoja).forEach((r) => {
+          if (!Object.values(r).some((v) => v != null && String(v).trim() !== '')) return;
+          r._anio = anioDeFila(r, anioArchivo, anio);
+          state.kobo.push(r);
+        });
       });
-      procesarFilasLaboratorio(filasDeHoja(hojaLab), anioArchivo);
+      if (hojaLab) procesarFilasLaboratorio(filasDeHoja(hojaLab), anioArchivo);
 
       const hojaQr = hojaXLSX(wb, 'QR');
       if (hojaQr) {
@@ -564,7 +590,9 @@ function fechaBonita(texto) {
   const s = String(texto);
   /* Kobo exporta "dd/mm/aaaa - h:mm:ss"; se convierte solo para mostrar. */
   const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s*-\s*(\d{1,2}):(\d{2})/);
-  const d = new Date(m ? `${m[3]}-${m[2]}-${m[1]}T${String(m[4]).padStart(2, '0')}:${m[5]}` : s);
+  /* "AAAA-MM-DD" se arma como fecha local (new Date la toma como UTC). */
+  const soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T00:00:00` : null;
+  const d = new Date(m ? `${m[3]}-${m[2]}-${m[1]}T${String(m[4]).padStart(2, '0')}:${m[5]}` : (soloFecha || s));
   if (isNaN(d.getTime())) return s;
   return new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
 }
