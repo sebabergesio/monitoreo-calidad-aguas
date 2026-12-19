@@ -161,10 +161,11 @@ def importar(ruta_companero, ruta_mio):
                          if f and texto(f[0]) == etiqueta), None)
         if fila_lab is None:
             continue
+        obs = texto(fila_lab[4]).replace("Calle 20", "Pje. 20")
         campo.append([
             codigo, etiqueta, str(fila_lab[3])[:10], texto(fila_lab[2]),
             f"{lat} {lon} 0 20", "Equipo de investigacion", "", "",
-            texto(fila_lab[4]), contexto, basural, anio,
+            obs, contexto, basural, anio,
         ])
 
     # Laboratorio: una fila por etiqueta con código de Kobo conocido.
