@@ -56,7 +56,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 22px 32px;color:#64748b;font-s
 <div class="campo"><span>Contexto</span><strong>Pozo</strong></div>
 <div class="campo"><span>Fecha y hora de muestreo</span><strong>2026-02-02</strong></div>
 <div class="campo"><span>Responsable</span><strong>Equipo de investigacion</strong></div>
-<div class="campo"><span>Coordenadas</span><strong>-29.130, -59.637</strong></div>
+<div class="campo"><span>Coordenadas</span><strong>-29.191601898278027, -59.65432644652767</strong></div>
 <div class="campo"><span>Observaciones</span><strong>Profundidad: 12,5 m (Pje. 20 5100)</strong></div>
 </div>
 </section>
@@ -86,7 +86,7 @@ footer{max-width:980px;margin:0 auto;padding:20px 22px 32px;color:#64748b;font-s
 <footer>Fuente: planilla de laboratorio (MP-AES) y exportación de KoboToolbox. Límites: Ley 11.220 / OMS 2017.</footer>
 <script src="../../vendor/leaflet/leaflet.js"></script>
 <script>
-const lat = parseFloat('-29.130'), lon = parseFloat('-59.637');
+const lat = parseFloat('-29.191601898278027'), lon = parseFloat('-59.65432644652767');
 const map = L.map('map').setView([lat, lon], 11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
 fetch('../../data/general_obligado.geojson').then(r => r.json()).then(j => {

@@ -99,7 +99,7 @@ Las etiquetas históricas A–R se convierten automáticamente a 1–18 **solo**
 - **Míos → 2026**: 14 registros de campo de diciembre + los puntos **17 y 18** (Pje. 20 5200 y 5100), con coordenadas del proyecto. Hay laboratorio para esos 2 puntos nuevos; las otras 14 muestras de 2026 siguen sin resultados.
 - La etiqueta **Q** (Malabrigo, 2026-02-02) sigue sin código de Kobo y no se agregó.
 
-Los GPS de los tres puntos agregados son los que tenía el proyecto antes de usar datos reales (estimados del mapa de la JIT): Las Garzas `-28.847, -59.500`; Pje. 20 5200 `-29.155, -59.655`; Pje. 20 5100 `-29.130, -59.637`.
+Los GPS de los tres puntos agregados son los que tenía el proyecto antes de usar datos reales (estimados del mapa de la JIT): Las Garzas `-28.847, -59.500`; Pje. 20 5200 `-29.192916571995518, -59.654492949081174`; Pje. 20 5100 `-29.191601898278027, -59.65432644652767` (estos dos los aportó el usuario).
 
 **A tener en cuenta:** una fila del compañero (código `2`/etiqueta `R`) tiene fecha `2026-02-02` pero se mantiene en 2025 porque el archivo fue indicado como «el del año 2025».
 
