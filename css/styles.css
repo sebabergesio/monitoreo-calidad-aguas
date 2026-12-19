@@ -215,7 +215,7 @@ select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line); bo
 .dot-sindatos { background: #94a3b8; }
 .dot-basural { background: #b91c1c; border: 2px solid #111827; }
 
-.filtro-basural {
+.filtro-basural, .filtro-anio {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
@@ -224,6 +224,9 @@ select { font: inherit; padding: .45rem .6rem; border: 1px solid var(--line); bo
   color: var(--muted);
   cursor: pointer;
 }
+.filtro-anio select { font: inherit; font-size: .85rem; padding: .3rem .5rem;
+  border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.filtro-anio { margin-right: 14px; }
 .badge-basural { background: #fef3c7; color: #92400e; }
 
 .chart-box { position: relative; height: 280px; margin-top: 10px; }

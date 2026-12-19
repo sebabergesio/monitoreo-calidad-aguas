@@ -62,6 +62,7 @@ const state = {
   archivos: { kobo: new Set(), lab: new Set(), unico: new Set() },
   muestras: [],        // filas ya cruzadas (una por año y sitio)
   filtroBasural: false,
+  filtroAnioMapa: null,
   mapa: null,
   minimapa: null,
   capaGo: null,
@@ -241,6 +242,10 @@ function enlazarUI() {
     renderTabla();
     renderMarkers();
   });
+  $('filtro-anio-mapa').addEventListener('change', (e) => {
+    state.filtroAnioMapa = e.target.value === '' ? null : Number(e.target.value);
+    renderMarkers();
+  });
 }
 
 function reiniciar() {
@@ -255,6 +260,8 @@ function reiniciar() {
   ['file-kobo', 'file-lab', 'file-completo', 'file-lab-simple'].forEach((id) => { $(id).value = ''; });
   $('filtro-basural').checked = false;
   state.filtroBasural = false;
+  $('filtro-anio-mapa').value = '';
+  state.filtroAnioMapa = null;
   procesarTodo();
   ponerEstado('Datos limpiados. Cargá los Excel de los años que quieras cruzar.');
 }
@@ -677,6 +684,7 @@ function procesarTodo() {
   });
 
   renderIndicadores({ duplicados, sinKobo });
+  actualizarSelectorAniosMapa();
   renderTabla();
   renderMarkers();
   dibujarGraficos();
@@ -746,10 +754,24 @@ function popupGrupo(anios) {
   </div>`;
 }
 
+/* El selector de año del mapa se arma con los años presentes en los datos. */
+function actualizarSelectorAniosMapa() {
+  const sel = $('filtro-anio-mapa');
+  const años = [...new Set(state.muestras.map((m) => m.anio).filter((a) => a != null))].sort();
+  const anterior = sel.value;
+  sel.innerHTML = '<option value="">Todos</option>'
+    + años.map((a) => `<option value="${a}">${a}</option>`).join('');
+  sel.value = (anterior === '' || años.includes(Number(anterior))) ? anterior : '';
+  state.filtroAnioMapa = sel.value === '' ? null : Number(sel.value);
+}
+
 function renderMarkers() {
   state.capaMuestras.clearLayers();
   const grupos = new Map();
-  state.muestras.filter((m) => !state.filtroBasural || m.basural).forEach((m) => {
+  state.muestras.filter((m) => (
+    (!state.filtroBasural || m.basural)
+    && (state.filtroAnioMapa == null || m.anio === state.filtroAnioMapa)
+  )).forEach((m) => {
     if (!m.coords) return;
     if (!grupos.has(m.codigo)) grupos.set(m.codigo, []);
     grupos.get(m.codigo).push(m);
