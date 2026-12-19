@@ -89,17 +89,19 @@ Si no se pasan argumentos usa los dos Excel incluidos en `data/` (sin año en el
 | KoboToolbox | campo `codigo_muestra` (integer) |
 | Laboratorio | columna `Etiqueta` de la planilla |
 
-Las etiquetas históricas A–R se convierten automáticamente a 1–18 **solo** en archivos viejos sin código numérico. En los datos actuales el número definitivo es el `codigo_muestra` de KoboToolbox: `2, 3, 5, 6, 10, 12, 13, 14, 15, 19, 23, 24, 25, 26`. La columna «Código de muestra (mío)» del Excel del compañero mapea cada etiqueta A–R con ese número (por ejemplo A→3, R→2, H→15).
+Las etiquetas históricas A–R se convierten automáticamente a 1–18 **solo** en archivos viejos sin código numérico. En los datos actuales el número definitivo es el `codigo_muestra` de KoboToolbox: `2, 3, 5, 6, 10, 12, 13, 14, 15, 19, 23, 24, 25, 26`. La columna «Código de muestra (mío)» del Excel del compañero mapea cada etiqueta A–R con ese número (por ejemplo A→3, R→2, H→15). A esos se suman tres puntos sin registro en Kobo, con códigos asignados y GPS aproximado del proyecto: **16 = I (Las Garzas, 2025)**, **17 = O (Calle 20 5200, 2026)** y **18 = P (Calle 20 5100, 2026)**.
 
 ## Datos reales importados
 
 `generar_kobo.py` normaliza los dos Excel entregados y sobrescribe `data/muestras_kobo.xlsx` y `data/muestras_laboratorio.xlsx`:
 
-- **Compañero → 2025**: 14 registros de campo (etiquetas R, A, C, D, B, E, F, G, H, J, K, L, M, N) y 14 resultados de laboratorio, cruzados por el código de Kobo.
-- **Míos → 2026**: 14 registros de campo de diciembre, con responsable, fotos y coordenadas reales. **Todavía no hay planilla de laboratorio 2026**, así que esas fichas muestran «Sin datos de laboratorio»; cuando llegue, se carga como otro Excel con el año en el nombre.
-- Las etiquetas I, O, P, Q del compañero no tienen código de Kobo y se omiten (no se generó ficha para ellas).
+- **Compañero → 2025**: 14 registros de campo (etiquetas R, A, C, D, B, E, F, G, H, J, K, L, M, N) + el punto **16 (Las Garzas)**, con 15 resultados de laboratorio.
+- **Míos → 2026**: 14 registros de campo de diciembre + los puntos **17 y 18** (Calle 20 5200 y 5100), con coordenadas del proyecto. Hay laboratorio para esos 2 puntos nuevos; las otras 14 muestras de 2026 siguen sin resultados.
+- La etiqueta **Q** (Malabrigo, 2026-02-02) sigue sin código de Kobo y no se agregó.
 
-**A tener en cuenta:** una fila del compañero (código `2`/etiqueta `R`) tiene fecha `2026-02-02`, y las etiquetas O, P, Q también. Se mantuvieron dentro de 2025 porque el archivo fue indicado como «el del año 2025»; si esa medición debe contar como 2026, hay que cambiar el año asignado en `generar_kobo.py`.
+Los GPS de los tres puntos agregados son los que tenía el proyecto antes de usar datos reales (estimados del mapa de la JIT): Las Garzas `-28.847, -59.500`; Calle 20 5200 `-29.155, -59.655`; Calle 20 5100 `-29.130, -59.637`.
+
+**A tener en cuenta:** una fila del compañero (código `2`/etiqueta `R`) tiene fecha `2026-02-02` pero se mantiene en 2025 porque el archivo fue indicado como «el del año 2025».
 
 Los archivos originales están en `data/raw/` (ignorado por Git). Para regenerar:
 

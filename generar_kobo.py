@@ -25,6 +25,15 @@ BASE = Path(__file__).resolve().parent
 RAW = BASE / "data" / "raw"
 DATOS = BASE / "data"
 
+# Puntos que no tienen código en el export de Kobo. Se les asigna uno libre y
+# se usa el GPS aproximado que tenía el proyecto (estimado del mapa de la JIT).
+# I=16 (Las Garzas), O=17 (Calle 20 5200), P=18 (Calle 20 5100); Q se omite.
+AGREGADOS = {
+    "I": (16, 2025, "-28.847", "-59.500", "Basural / RSU", "Si"),
+    "O": (17, 2026, "-29.155", "-59.655", "Pozo", "No"),
+    "P": (18, 2026, "-29.130", "-59.637", "Pozo", "No"),
+}
+
 CABECERA_KOBO = [
     "Código de muestra", "Subcódigo (generado automáticamente)", "Fecha y hora de muestreo",
     "Localidad / punto de muestreo", "Coordenadas GPS del punto de muestreo",
@@ -146,7 +155,19 @@ def importar(ruta_companero, ruta_mio):
     for fila in filas_objetos(wb_mio.worksheets[0]):
         agregar_campo(fila, 2026)
 
-    # Laboratorio 2025: una fila por etiqueta con código de Kobo conocido.
+    # Puntos sin registro en Kobo: se agregan con código asignado y GPS viejo.
+    for etiqueta, (codigo, anio, lat, lon, contexto, basural) in AGREGADOS.items():
+        fila_lab = next((f for f in ws_lab.iter_rows(min_row=2, values_only=True)
+                         if f and texto(f[0]) == etiqueta), None)
+        if fila_lab is None:
+            continue
+        campo.append([
+            codigo, etiqueta, str(fila_lab[3])[:10], texto(fila_lab[2]),
+            f"{lat} {lon} 0 20", "Equipo de investigacion", "", "",
+            texto(fila_lab[4]), contexto, basural, anio,
+        ])
+
+    # Laboratorio: una fila por etiqueta con código de Kobo conocido.
     # Las 11 columnas "Límite" se leen por posición (el dict por nombre
     # sobrescribiría las repetidas).
     lab = []
@@ -155,12 +176,17 @@ def importar(ruta_companero, ruta_mio):
     for fila in ws_lab.iter_rows(min_row=2, values_only=True):
         if not fila or all(v is None for v in fila):
             continue
-        codigo = texto(fila[i_codigo])
-        if not codigo.isdigit():
-            continue  # I, O, P, Q no tienen código de Kobo
+        etiqueta = texto(fila[0])
+        if etiqueta in AGREGADOS:
+            codigo, anio = AGREGADOS[etiqueta][0], AGREGADOS[etiqueta][1]
+        else:
+            crudo = texto(fila[i_codigo])
+            if not crudo.isdigit():
+                continue  # Q sigue sin código de Kobo
+            codigo, anio = int(crudo), 2025
         # En la hoja combinada: 0=Etiqueta, 1-4=metadatos, 5-20=concentraciones,
         # 21-31=los 11 límites, 32=código de Kobo.
-        lab.append([int(codigo), *fila[5:32], 2025])
+        lab.append([codigo, *fila[5:32], anio])
 
     DATOS.mkdir(exist_ok=True)
     wb_out = Workbook()
@@ -183,9 +209,10 @@ def importar(ruta_companero, ruta_mio):
     for fila in campo:
         anios[fila[-1]] = anios.get(fila[-1], 0) + 1
     print(f"Kobo: {len(campo)} registros {anios}")
-    print(f"Laboratorio: {len(lab)} muestras (2025)")
+    print(f"Laboratorio: {len(lab)} muestras")
     sin_codigo = [texto(f.get('Etiqueta')) for f in filas_objetos(ws_lab)
-                  if texto(f.get('Etiqueta')) and texto(f.get('Etiqueta')) not in mapping]
+                  if texto(f.get('Etiqueta')) and texto(f.get('Etiqueta')) not in mapping
+                  and texto(f.get('Etiqueta')) not in AGREGADOS]
     if sin_codigo:
         print(f"Sin código de Kobo (se omiten): {', '.join(sin_codigo)}")
 
